@@ -15,8 +15,9 @@ OVERALL_STATUS=0
 
 # The driver needs Python 3.10 or later.
 PYTHON=""
-for p in python3.13 python3.12 python3.11 python3.10; do
-    if command -v "$p" >/dev/null 2>&1; then
+for p in python3.14 python3.13 python3.12 python3.11 python3.10 python3; do
+    if command -v "$p" >/dev/null 2>&1 &&
+        "$p" -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
         PYTHON="$p"
         break
     fi
@@ -47,6 +48,8 @@ source "$VENV/bin/activate"
 pip install --upgrade pip
 pip install -e "./psycopg[test,pool]"
 
+# Remove the last run's reports, so a run that writes none is reported as failed.
+rm -rf "$RESULTS"
 mkdir -p "$RESULTS"
 
 # test_hung_check_does_not_block_process_exit fails with the pure-Python libpq
@@ -55,7 +58,7 @@ mkdir -p "$RESULTS"
 echo "Running unit tests"
 pytest --import-mode=importlib -p no:randomly -m yb_unit tests/yb/ \
     --deselect tests/yb/test_check_timeout.py::test_hung_check_does_not_block_process_exit \
-    --junitxml="$RESULTS/unit.xml" || OVERALL_STATUS=1
+    -o junit_family=xunit1 --junitxml="$RESULTS/unit.xml" || OVERALL_STATUS=1
 
 # The cluster fixtures pkill every yb-master and yb-tserver on the host, so
 # these tests run in their own pytest invocation.
@@ -63,7 +66,7 @@ echo "Running load-balancing integration tests"
 export YB_CTL="$YUGABYTE_HOME_DIRECTORY/bin/yb-ctl"
 LB_TESTS=$(ls tests/yb/test_smart_driver*.py | grep -v xcluster)
 pytest --import-mode=importlib -p no:randomly -m yb $LB_TESTS \
-    --junitxml="$RESULTS/lb.xml" || OVERALL_STATUS=1
+    -o junit_family=xunit1 --junitxml="$RESULTS/lb.xml" || OVERALL_STATUS=1
 
 deactivate
 
