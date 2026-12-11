@@ -2,3 +2,5 @@ artifacts
 driver-examples
 environments
 integrations
+/rust-postgres-upstream/rust-postgres/
+/rust-postgres-upstream/cargo_install.sh
