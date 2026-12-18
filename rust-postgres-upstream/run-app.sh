@@ -126,6 +126,8 @@ run_variant() {
     local variant=$1
     shift
     echo "Running cargo test $* ($variant)"
+    # `|| true` on purpose: a build failure fails the run below too, and
+    # libtest_to_json.py reports it ("cargo exited N with no failing test").
     cargo test "$@" --no-run --message-format=json > "$OUT/$variant.artifacts.json" 2> "$OUT/$variant.build.log" || true
     set +e
     cargo test "$@" --no-fail-fast -- --test-threads=1 "${SKIP_ARGS[@]}" 2>&1 | tee "$OUT/$variant.log"
