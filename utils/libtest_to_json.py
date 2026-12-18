@@ -47,10 +47,19 @@ DOC = re.compile(r"^\s+Doc-tests (\S+)")
 TEST = re.compile(r"^test (.+?) \.\.\. (ok|FAILED|ignored)")
 SECTION = re.compile(r"^---- (.+?) stdout ----$")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
+DOC_LINE = re.compile(r"(.*?)\s*\(line (\d+)\)")
 RESULT = {"ok": "PASSED", "FAILED": "FAILED", "ignored": "IGNORED"}
+
+# Report size limits: a test's failure output, and its first error line (the
+# retry log and metadata.first_error).
+MAX_ERROR_LEN = 6000
+MAX_FIRST_ERROR_LEN = 500
+# Lines of cargo's output kept when it failed without a failing test.
+BUILD_LOG_TAIL = 60
 
 
 def packages(meta_path, artifacts_path):
+    """(test binary file name -> package, lib target name -> package)."""
     with open(meta_path) as f:
         meta = json.load(f)
     names = {p["id"]: p["name"] for p in meta["packages"]}
@@ -74,32 +83,40 @@ def packages(meta_path, artifacts_path):
 
 def parse(log_path, exes, libs):
     """(crate, target, libtest name) -> {result, error}."""
-    recs, crate, target, cur, blocks, pending = {}, "?", "?", None, {}, None
     with open(log_path, errors="replace") as f:
         # trybuild (postgres-derive-test::compile_fail) colours its output.
         lines = ANSI.sub("", f.read()).splitlines()
+    recs = {}
+    blocks = {}       # (crate, target, name) -> lines of its failure section
+    crate = target = "?"
+    cur = None        # the failure section being read
+    pending = None    # a test whose result line has not been seen yet
     for line in lines:
         m = RUN.match(line)
         if m:
-            target, crate, cur = m.group(1), exes.get(os.path.basename(m.group(2)), "?"), None
+            target = m.group(1)
+            crate = exes.get(os.path.basename(m.group(2)), "?")
+            cur = None
             continue
         m = DOC.match(line)
         if m:
-            crate, target, cur = libs.get(m.group(1), m.group(1).replace("_", "-")), "doctest", None
+            crate = libs.get(m.group(1), m.group(1).replace("_", "-"))
+            target = "doctest"
+            cur = None
             continue
         m = TEST.match(line)
         if m and m.group(1).startswith("src/compile-fail/"):
             continue  # trybuild cases inside postgres-derive-test::compile_fail
-        if not m and pending and line.strip() in RESULT:
-            # A test's own output landed between its name and its result.
-            name, res, pending = pending, line.strip(), None
-        elif m:
+        name = None
+        if m:
             name, res = m.group(1), m.group(2)
+        elif pending and line.strip() in RESULT:
+            # A test's own output landed between its name and its result.
+            name, res = pending, line.strip()
+            pending = None
         elif line.startswith("test ") and " ... " in line and not line.startswith("test result"):
-            pending = line[5:].split(" ... ")[0]
+            pending = line[len("test "):].split(" ... ")[0]
             continue
-        else:
-            name = None
         if name is not None:
             recs[(crate, target, name)] = {"result": RESULT[res], "error": ""}
             continue
@@ -113,46 +130,51 @@ def parse(log_path, exes, libs):
         if cur is not None:
             blocks[cur].append(line)
     for k, blk in blocks.items():
-        if k not in recs and (k[0], k[1], k[2] + " - compile") in recs:
-            k = (k[0], k[1], k[2] + " - compile")
+        crate, target, name = k
+        # rustdoc names a no_run doctest `... - compile`, its section without it.
+        if k not in recs and (crate, target, name + " - compile") in recs:
+            k = (crate, target, name + " - compile")
         if k in recs:
-            recs[k]["error"] = "\n".join(blk)[:6000]
+            recs[k]["error"] = "\n".join(blk)[:MAX_ERROR_LEN]
     return recs, lines
 
 
 def test_ids(keys):
     """test_id per (crate, target, name), as the baseline workbook builds it."""
-    docs = {}
+    # Doctests of one item with several examples are numbered in line order.
+    examples = {}
     for crate, target, name in keys:
         if target == "doctest":
-            m = re.match(r"(.*?)\s*\(line (\d+)\)", name)
+            m = DOC_LINE.match(name)
             if m:
-                docs.setdefault((crate, m.group(1)), set()).add((int(m.group(2)), name))
-    order = {}
-    for (crate, _), items in docs.items():
+                examples.setdefault((crate, m.group(1)), set()).add((int(m.group(2)), name))
+    number = {}
+    for (crate, _), items in examples.items():
         if len(items) > 1:
             for i, (_, name) in enumerate(sorted(items), 1):
-                order[(crate, name)] = i
+                number[(crate, name)] = i
     out = {}
     for crate, target, name in keys:
         if target == "doctest":
-            base = re.sub(r"\s*\(line \d+\)", "", name).replace(" - compile", "").rstrip(" -")
-            k = order.get((crate, name))
-            out[(crate, target, name)] = "%s::doc::%s%s" % (crate, base, " #%d" % k if k else "")
+            item = re.sub(r"\s*\(line \d+\)", "", name).replace(" - compile", "").rstrip(" -")
+            n = number.get((crate, name))
+            suffix = f" #{n}" if n else ""
+            out[(crate, target, name)] = f"{crate}::doc::{item}{suffix}"
         elif target.startswith("tests/"):
-            out[(crate, target, name)] = "%s::test::%s" % (crate, name)
+            out[(crate, target, name)] = f"{crate}::test::{name}"
         else:
-            out[(crate, target, name)] = "%s::%s" % (crate, name)
+            out[(crate, target, name)] = f"{crate}::{name}"
     return out
 
 
 def first_error(error):
     """The line after libtest's `thread '...' panicked at` line."""
-    lines = [l for l in error.splitlines() if l.strip()]
-    for i, l in enumerate(lines):
-        if " panicked at " in l:
-            return lines[i + 1][:500] if i + 1 < len(lines) else l[:500]
-    return lines[0][:500] if lines else ""
+    lines = [line for line in error.splitlines() if line.strip()]
+    for i, line in enumerate(lines):
+        if " panicked at " in line:
+            after = lines[i + 1] if i + 1 < len(lines) else line
+            return after[:MAX_FIRST_ERROR_LEN]
+    return lines[0][:MAX_FIRST_ERROR_LEN] if lines else ""
 
 
 def retry_candidates(recs, hints):
@@ -166,7 +188,7 @@ def retry_candidates(recs, hints):
     return out
 
 
-def main():
+def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--tool")
     p.add_argument("--metadata", required=True)
@@ -178,78 +200,118 @@ def main():
                    metavar=("VARIANT", "ARTIFACTS", "LOG", "EXIT_CODE"))
     p.add_argument("--retried", nargs=2, action="append", default=[], metavar=("VARIANT", "LOG"))
     args = p.parse_args()
-    hints = upstream_skiplist.load_retry(args.retry_list) if args.retry_list else []
-
-    if args.list_retries:
-        for variant, artifacts, log, _ in args.run:
-            if os.path.exists(log):
-                exes, libs = packages(args.metadata, artifacts)
-                recs, _ = parse(log, exes, libs)
-                for k, group in retry_candidates(recs, hints):
-                    print("\t".join((k[2], group, first_error(recs[k]["error"]).replace("\t", " "))))
-        return 0
-    if not (args.tool and args.skip_list):
+    if not args.list_retries and not (args.tool and args.skip_list):
         p.error("--tool and --skip-list are required")
+    return args
 
-    skips = {r["test_id"]: r["reason"] for r in
-             upstream_skiplist.active(upstream_skiplist.load(args.skip_list), args.cm.lower() == "true")}
-    rows, failed = {}, False
 
-    def problem(name, text):
-        rows[name] = {"test_name": name, "script_name": "cargo", "result": "FAILED",
-                      "error_stack": text, "metadata": {"tool_name": args.tool}}
+def list_retries(args, hints):
+    for variant, artifacts, log, _ in args.run:
+        if os.path.exists(log):
+            exes, libs = packages(args.metadata, artifacts)
+            recs, _ = parse(log, exes, libs)
+            for k, group in retry_candidates(recs, hints):
+                print("\t".join((k[2], group, first_error(recs[k]["error"]).replace("\t", " "))))
 
+
+class Report:
+    """The report's rows, one per test_id across variants."""
+
+    def __init__(self, tool, skips):
+        self.tool = tool
+        self.skips = skips
+        self.rows = {}
+
+    def problem(self, name, text):
+        """A FAILED row for a variant that did not run its tests."""
+        self.rows[name] = {"test_name": name, "script_name": "cargo", "result": "FAILED",
+                           "error_stack": text, "metadata": {"tool_name": self.tool}}
+
+    def row(self, tid, crate):
+        row = self.rows.setdefault(tid, {"test_name": tid, "script_name": crate, "result": "PASSED",
+                                         "error_stack": "", "metadata": {"tool_name": self.tool}})
+        if tid in self.skips:
+            row["metadata"].update(skip_listed=True, skip_reason=self.skips[tid])
+        return row
+
+    def failed(self):
+        return any(r["result"] == "FAILED" and not r["metadata"].get("skip_listed")
+                   for r in self.rows.values())
+
+    def json(self):
+        return json.dumps(sorted(self.rows.values(), key=lambda r: r["test_name"]),
+                          indent=4, ensure_ascii=False)
+
+
+def add_variant(report, args, hints, variant, artifacts, log, code, retry_logs):
+    """Add one variant's tests to the report. True if the variant itself
+    failed: no output, a build error or crash, or no test ran."""
+    if not os.path.exists(log):
+        report.problem(f"cargo test ({variant})", f"No output: {log} was not written.")
+        return True
+    exes, libs = packages(args.metadata, artifacts)
+    recs, lines = parse(log, exes, libs)
+
+    # A rerun's result replaces a failure only if the error matched a hint.
+    reruns = {}
+    for rlog in retry_logs:
+        if os.path.exists(rlog):
+            for k, r in parse(rlog, exes, libs)[0].items():
+                reruns.setdefault(k, []).append(r)
+    flaky = {}
+    for k, group in retry_candidates(recs, hints):
+        if any(r["result"] == "PASSED" for r in reruns.get(k, [])):
+            flaky[k] = (group, first_error(recs[k]["error"]))
+        else:
+            for i, r in enumerate(reruns.get(k, []), 1):
+                recs[k]["error"] += f"\n[retry {i}, alone] {r['error'] or '(no output)'}"
+
+    ids = test_ids(recs)
+    ran = [k for k, r in recs.items() if r["result"] != "IGNORED"]
+    variant_failed = False
+    if int(code) != 0 and not any(recs[k]["result"] == "FAILED" for k in ran):
+        # cargo failed with no failing test: a build error or a crashed binary.
+        tail = "\n".join(lines[-BUILD_LOG_TAIL:])
+        report.problem(f"cargo test ({variant})", f"cargo exited {code} with no failing test.\n{tail}")
+        variant_failed = True
+    elif not ran:
+        report.problem(f"cargo test ({variant})", "No test ran.")
+        variant_failed = True
+
+    for k in ran:
+        r = recs[k]
+        row = report.row(ids[k], crate=k[0])
+        if k in flaky:
+            group, first = flaky[k]
+            row["metadata"].update(flaky=group)
+            row["metadata"].setdefault("first_error", f"[{variant}] {first}")
+        elif r["result"] == "FAILED":
+            row["result"] = "FAILED"
+            row["error_stack"] += f"[{variant}] {r['error'] or '(no output)'}\n"
+    return variant_failed
+
+
+def main():
+    args = parse_args()
+    hints = upstream_skiplist.load_retry(args.retry_list) if args.retry_list else []
+    if args.list_retries:
+        list_retries(args, hints)
+        return 0
+
+    cm = args.cm.lower() == "true"
+    skips = {r["test_id"]: r["reason"]
+             for r in upstream_skiplist.active(upstream_skiplist.load(args.skip_list), cm)}
     retried = {}
     for variant, log in args.retried:
         retried.setdefault(variant, []).append(log)
 
+    report = Report(args.tool, skips)
+    failed = False
     for variant, artifacts, log, code in args.run:
-        if not os.path.exists(log):
-            problem("cargo test (%s)" % variant, "No output: %s was not written." % log)
+        if add_variant(report, args, hints, variant, artifacts, log, code, retried.get(variant, [])):
             failed = True
-            continue
-        exes, libs = packages(args.metadata, artifacts)
-        recs, lines = parse(log, exes, libs)
-        # A rerun's result replaces a failure only if the error matched a hint.
-        reruns = {}
-        for rlog in retried.get(variant, []):
-            if os.path.exists(rlog):
-                for k, r in parse(rlog, exes, libs)[0].items():
-                    reruns.setdefault(k, []).append(r)
-        flaky = {}
-        for k, group in retry_candidates(recs, hints):
-            if any(r["result"] == "PASSED" for r in reruns.get(k, [])):
-                flaky[k] = (group, first_error(recs[k]["error"]))
-            else:
-                for i, r in enumerate(reruns.get(k, []), 1):
-                    recs[k]["error"] += "\n[retry %d, alone] %s" % (i, r["error"] or "(no output)")
-        ids = test_ids(recs)
-        ran = [k for k, r in recs.items() if r["result"] != "IGNORED"]
-        if int(code) != 0 and not any(recs[k]["result"] == "FAILED" for k in ran):
-            # cargo failed with no failing test: a build error or a crashed binary.
-            problem("cargo test (%s)" % variant,
-                    "cargo exited %s with no failing test.\n%s" % (code, "\n".join(lines[-60:])))
-            failed = True
-        elif not ran:
-            problem("cargo test (%s)" % variant, "No test ran.")
-            failed = True
-        for k in ran:
-            r, tid = recs[k], ids[k]
-            row = rows.setdefault(tid, {"test_name": tid, "script_name": k[0], "result": "PASSED",
-                                        "error_stack": "", "metadata": {"tool_name": args.tool}})
-            if tid in skips:
-                row["metadata"].update(skip_listed=True, skip_reason=skips[tid])
-            if k in flaky:
-                row["metadata"].update(flaky=flaky[k][0])
-                row["metadata"].setdefault("first_error", "[%s] %s" % (variant, flaky[k][1]))
-            elif r["result"] == "FAILED":
-                row["result"] = "FAILED"
-                row["error_stack"] += "[%s] %s\n" % (variant, r["error"] or "(no output)")
-    for row in rows.values():
-        if row["result"] == "FAILED" and not row["metadata"].get("skip_listed"):
-            failed = True
-    print(json.dumps(sorted(rows.values(), key=lambda r: r["test_name"]), indent=4, ensure_ascii=False))
-    return 1 if failed else 0
+    print(report.json())
+    return 1 if failed or report.failed() else 0
 
 
 if __name__ == "__main__":
