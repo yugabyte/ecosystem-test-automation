@@ -1,0 +1,132 @@
+[
+    {
+        "test_name": "cargo test (allfeat)",
+        "script_name": "cargo",
+        "result": "FAILED",
+        "error_stack": "No test ran.",
+        "metadata": {
+            "tool_name": "upstream:rust-postgres"
+        }
+    },
+    {
+        "test_name": "cargo test (broken)",
+        "script_name": "cargo",
+        "result": "FAILED",
+        "error_stack": "cargo exited 101 with no failing test.\n   Compiling yb-postgres v0.19.0\nerror[E0308]: mismatched types\nerror: could not compile `yb-postgres` (lib test) due to 1 previous error",
+        "metadata": {
+            "tool_name": "upstream:rust-postgres"
+        }
+    },
+    {
+        "test_name": "cargo test (nodefault)",
+        "script_name": "cargo",
+        "result": "FAILED",
+        "error_stack": "No output: missing.log was not written.",
+        "metadata": {
+            "tool_name": "upstream:rust-postgres"
+        }
+    },
+    {
+        "test_name": "unknown-crate::doc::src/lib.rs",
+        "script_name": "unknown-crate",
+        "result": "PASSED",
+        "error_stack": "",
+        "metadata": {
+            "tool_name": "upstream:rust-postgres"
+        }
+    },
+    {
+        "test_name": "yb-postgres-types::doc::src/lib.rs - FromSql #1",
+        "script_name": "yb-postgres-types",
+        "result": "PASSED",
+        "error_stack": "",
+        "metadata": {
+            "tool_name": "upstream:rust-postgres"
+        }
+    },
+    {
+        "test_name": "yb-postgres-types::doc::src/lib.rs - FromSql #2",
+        "script_name": "yb-postgres-types",
+        "result": "PASSED",
+        "error_stack": "",
+        "metadata": {
+            "tool_name": "upstream:rust-postgres"
+        }
+    },
+    {
+        "test_name": "yb-postgres-types::doc::src/lib.rs - FromSql #3",
+        "script_name": "yb-postgres-types",
+        "result": "PASSED",
+        "error_stack": "",
+        "metadata": {
+            "tool_name": "upstream:rust-postgres"
+        }
+    },
+    {
+        "test_name": "yb-postgres-types::doc::src/lib.rs - Json",
+        "script_name": "yb-postgres-types",
+        "result": "PASSED",
+        "error_stack": "",
+        "metadata": {
+            "tool_name": "upstream:rust-postgres"
+        }
+    },
+    {
+        "test_name": "yb-postgres-types::doc::src/lib.rs - ToSql",
+        "script_name": "yb-postgres-types",
+        "result": "FAILED",
+        "error_stack": "[all] error[E0425]: cannot find value `x` in this scope\nCouldn't compile the test.\n\n",
+        "metadata": {
+            "tool_name": "upstream:rust-postgres"
+        }
+    },
+    {
+        "test_name": "yb-postgres::config::tests::fails",
+        "script_name": "yb-postgres",
+        "result": "FAILED",
+        "error_stack": "[all] thread 'config::tests::fails' panicked at src/config.rs:10:5:\nassertion `left == right` failed\n  left: 1\n right: 2\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n",
+        "metadata": {
+            "tool_name": "upstream:rust-postgres",
+            "skip_listed": true,
+            "skip_reason": "GRP: known"
+        }
+    },
+    {
+        "test_name": "yb-postgres::config::tests::parse",
+        "script_name": "yb-postgres",
+        "result": "PASSED",
+        "error_stack": "",
+        "metadata": {
+            "tool_name": "upstream:rust-postgres"
+        }
+    },
+    {
+        "test_name": "yb-postgres::test::runtime::interleaved",
+        "script_name": "yb-postgres",
+        "result": "PASSED",
+        "error_stack": "",
+        "metadata": {
+            "tool_name": "upstream:rust-postgres"
+        }
+    },
+    {
+        "test_name": "yb-postgres::test::runtime::interleaved_fail",
+        "script_name": "yb-postgres",
+        "result": "FAILED",
+        "error_stack": "[all] thread 'runtime::interleaved_fail' panicked at tests/test/runtime.rs:40:9:\ncalled `Result::unwrap()` on an `Err` value: Error { kind: Closed }\n",
+        "metadata": {
+            "tool_name": "upstream:rust-postgres"
+        }
+    },
+    {
+        "test_name": "yb-postgres::test::types::temp_type",
+        "script_name": "yb-postgres",
+        "result": "PASSED",
+        "error_stack": "",
+        "metadata": {
+            "tool_name": "upstream:rust-postgres",
+            "flaky": "RP-G01",
+            "first_error": "[all] called `Result::unwrap()` on an `Err` value: Error { kind: Db, cause: Some(DbError { severity: \"ERROR\", code: SqlState(E42704), message: \"type \\\"mood\\\" does not exist\" }) }"
+        }
+    }
+]

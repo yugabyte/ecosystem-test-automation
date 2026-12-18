@@ -1,0 +1,5 @@
+not json: cargo noise
+{"reason": "compiler-artifact", "package_id": "pg 0.1", "executable": "/w/target/debug/deps/postgres-1a2b3c"}
+{"reason": "compiler-artifact", "package_id": "pg 0.1", "executable": "/w/target/debug/deps/test-4d5e6f"}
+{"reason": "compiler-artifact", "package_id": "types 0.1", "executable": null}
+{"reason": "build-finished", "success": true}
