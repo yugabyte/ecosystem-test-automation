@@ -6,3 +6,4 @@ integrations
 /rust-postgres-upstream/cargo_install.sh
 __pycache__/
 .pytest_cache/
+/ruby-pg-upstream/ruby-pg/
