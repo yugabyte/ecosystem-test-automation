@@ -69,7 +69,8 @@ git log --oneline -1
 export PATH="$PATH:/var/lib/jenkins/bin"
 echo "ruby: $(ruby -v)"
 command -v bundle > /dev/null || gem install bundler
-bundle install --jobs 4 > "$OUT/bundle.log" 2>&1 \
+# `bundle check` first: an install with every gem present still contacts rubygems.org.
+bundle check > "$OUT/bundle.log" 2>&1 || bundle install --jobs 4 > "$OUT/bundle.log" 2>&1 \
     || setup_failed "bundle_install" "$(tail -40 "$OUT/bundle.log")"
 bundle exec rake compile -- --with-pg-config="$YB/postgres/bin/pg_config" > "$OUT/compile.log" 2>&1 \
     || setup_failed "compile" "$(tail -60 "$OUT/compile.log")"
