@@ -8,18 +8,20 @@
     {"group_id": "RPG-03", "title": "Large objects unsupported", "category": "YB known issue (GHI)",
      "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/25318", "ghi_state": "open"},
     {"group_id": "RPG-04", "title": "Results are buffered", "category": "PG/YB behaviour difference",
-     "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/26075", "ghi_state": "open (related only)"},
+     "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/26075", "ghi_state": "open (related only)",
+     "docs_link": "https://docs.yugabyte.com/x#ysql-output-buffer-size ('YSQL buffers query responses')"},
     {"group_id": "RPG-05", "title": "yb_ash collector in pg_stat_activity", "category": "New YB bug (no GHI)",
      "ghi_link": null, "ghi_state": null},
     {"group_id": "RPG-06", "title": "socket dir has ':'", "category": "PG/YB behaviour difference"},
     {"group_id": "RPG-07", "title": "Row order", "category": "PG/YB behaviour difference"},
-    {"group_id": "RPG-08", "title": "libpq segfault", "category": "New YB bug (no GHI)"},
+    {"group_id": "RPG-08", "title": "libpq segfault", "category": "New YB bug (no GHI)", "ghi_state": "needs ticket"},
     {"group_id": "RPG-09", "title": "Fork: Ractor", "category": "Driver change needed"},
     {"group_id": "RPG-16", "title": "second server", "category": "Test setup/environment"},
     {"group_id": "RPG-18", "title": "m17n", "category": "Fails on vanilla PG too (upstream/env)"},
     {"group_id": "RPG-19", "title": "TcpGate", "category": "Fails on vanilla PG too (upstream/env)"},
     {"group_id": "RPG-20", "title": "port held", "category": "Test setup/environment"},
-    {"group_id": "RPG-21", "title": "CM + TLS EOF", "category": "PG/YB behaviour difference"}
+    {"group_id": "RPG-21", "title": "CM + TLS EOF", "category": "YB known issue (GHI)",
+     "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/31563", "ghi_state": "open"}
   ],
   "tests": [
     {"test_id": "spec/pg/connection_spec.rb::YSQL::Connection waits for notify", "group_id": "RPG-01", "flaky": "yes"},

@@ -58,21 +58,35 @@ import sys
 # value, case-insensitive): RPG-01's rows marked flaky are retried, the two
 # that failed in every run are skipped. RPG-09..RPG-14 are fork bugs a driver
 # change fixes, so they are not listed and fail the stage until it lands.
+# Every skipped ruby-pg group cites its evidence (EVIDENCE below); the ones
+# that are not DB-side have their reason here instead of a GHI.
 RULES = {
     "ruby-pg": {
         "RPG-01": [("always", "group_id", None, {"flaky": "no"}),
                    ("retry", "group_id", None, {"flaky": "yes"})],
         "RPG-03": ("always", "group_id", None),
         "RPG-04": ("always", "group_id", None),
-        "RPG-05": ("always", "group_id", None),
-        "RPG-06": ("always", "group_id", None),
+        "RPG-05": ("always", "group_id",
+                   "RPG-05: Spec in ruby-pg 1.5.6 assumes its own connection is the only pg_stat_activity"
+                   " row with its usename and application_name; upstream relaxed it in 1.5.7 (acb7fae)."
+                   " The YB ASH worker labels itself the way PG background and parallel workers can."),
+        "RPG-06": ("always", "group_id",
+                   "RPG-06: Spec percent-encodes only '/' in the socket path; YB's socket directory"
+                   " .yb.<ip>:<port> is valid and libpq parses it when ':' is encoded. Fails the same"
+                   " on vanilla PG with such a directory."),
         "RPG-07": ("retry", "group_id", None),
         # Crashes the Ruby process (YB libpq); rspec_resume.py survives it when
         # skip-listed tests run.
         "RPG-08": ("always", "group_id", None),
-        "RPG-16": ("always", "group_id", None),
-        "RPG-18": ("always", "group_id", None),
-        "RPG-19": ("always", "group_id", None),
+        "RPG-16": ("always", "group_id",
+                   "RPG-16: Spec needs a second initdb'd read-only server; the external-server harness"
+                   " provides one. YB behaves like PG for target_session_attrs."),
+        "RPG-18": ("always", "group_id",
+                   "RPG-18: Client-side bug in ruby-pg 1.5.6 class-level escape after set_client_encoding;"
+                   " fails on vanilla PG with vanilla libpq; fixed upstream after 1.5.6."),
+        "RPG-19": ("always", "group_id",
+                   "RPG-19: Timeouts in ruby-pg 1.5.6's TcpGateScheduler test helper; same on vanilla PG;"
+                   " fixed upstream (ba6da79/c79eb6f, 1.7.1)."),
         "RPG-20": ("retry", "group_id", None),
         "RPG-21": ("cm", "group_id", None),
     },
@@ -93,6 +107,13 @@ RULES = {
 # How a driver's tests are named and retried: libtest (crate and test path,
 # retried by error hint) or rspec (test_id only, retried by test_id).
 ID_STYLE = {"rust-postgres": "libtest", "ruby-pg": "rspec"}
+
+# Drivers whose skip entries must show why the test cannot pass on YB: a GHI
+# (not one that is only related), the docs that describe the behaviour, an
+# explicit not-DB-side reason in RULES, or an issue still to file (ghi_state
+# "needs ticket"). Their generated reasons cite the docs link when there is
+# no GHI. rust-postgres's list predates the rule.
+EVIDENCE = {"ruby-pg"}
 
 COLUMNS = ("test_id", "when", "reason", "crate", "test_path")
 RETRY_COLUMNS = ("group_id", "reason", "hint")
@@ -116,10 +137,32 @@ def selects(t, gid, columns, where):
             and all(str(t.get(k) or "").strip().lower() == v.lower() for k, v in where.items()))
 
 
-def reason(group):
+def docs_url(group):
+    """The docs link's URL, without the quote the workbook keeps after it."""
+    return ((group.get("docs_link") or "").split() or [""])[0]
+
+
+def evidence(group, why):
+    """What a skipped group cites, or None (EVIDENCE)."""
+    link = (group.get("ghi_link") or "").strip()
+    if why:
+        return "reason"
+    if link and "related" not in (group.get("ghi_state") or ""):
+        return "ghi"
+    if docs_url(group):
+        return "docs"
+    if "needs ticket" in (group.get("ghi_state") or ""):
+        return "needs ticket"
+    return None
+
+
+def reason(group, cite_docs=False):
     gid = group["group_id"]
     link = (group.get("ghi_link") or "").strip()
     related = "related" in (group.get("ghi_state") or "")
+    if cite_docs and docs_url(group) and (related or not link):
+        return "%s: %s (docs: %s%s)" % (gid, group["title"], docs_url(group),
+                                        "; related: %s" % link if link else "")
     if (group.get("category") or "").startswith("New YB bug") and (related or not link):
         # The workbook's issue (if any) is only related; ours is not filed yet.
         return "%s, YB issue pending: %s%s" % (gid, group["title"], " (related: %s)" % link if link else "")
@@ -150,13 +193,19 @@ def workbook_groups(driver, workbook):
 
 def generate(driver, workbook):
     groups = workbook_groups(driver, workbook)
+    cite = driver in EVIDENCE
+    if cite:
+        bare = sorted({gid for gid, when, _, why, _ in rules(driver)
+                       if when != "retry" and not evidence(groups[gid], why)})
+        if bare:
+            sys.exit("skipped without a GHI, docs link or reason: %s" % ", ".join(bare))
     rows = []
     for t in workbook["tests"]:
         if t.get("yb_result") == "absent":
             continue
         for gid, when, columns, why, where in rules(driver):
             if when != "retry" and selects(t, gid, columns, where):
-                rows.append((t["test_id"], when, why or reason(groups[gid]),
+                rows.append((t["test_id"], when, why or reason(groups[gid], cite),
                              t.get("crate", ""), t.get("test_path", "")))
                 break
     if any("\t" in r[0] or "\n" in r[0] for r in rows):
@@ -210,7 +259,7 @@ def rspec_retry_list(driver, workbook):
         if any(when != "retry" for _, when, _ in matched):
             continue
         for gid, _, why in matched[:1]:
-            rows.append((t["test_id"], gid, why or reason(groups[gid])))
+            rows.append((t["test_id"], gid, why or reason(groups[gid], driver in EVIDENCE)))
     for gid, when, *_ in rules(driver):
         if when == "retry" and not any(r[1] == gid for r in rows):
             sys.exit("%s has no tests to retry" % gid)
