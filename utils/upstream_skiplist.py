@@ -46,6 +46,12 @@ RULES = {
         # rather than skipped, which keeps the suite's coverage.
         "RP-G01": ("retry", ("group_id", "group_id_upgrade", "group_id_tuned", "flaky", "notes"),
                    "RP-G01 YB temp-namespace bug, GHI pending"),
+        # A session's first CREATE scans pg_class for used relfilenodes; a catalog
+        # write committed inside that read's uncertainty window (e.g. the previous
+        # test's session dropping its temp objects on exit) fails it with 40001.
+        # Timing-dependent, so retried like RP-G01.
+        "RP-G12": ("retry", ("group_id", "group_id_upgrade", "group_id_tuned", "flaky", "notes"),
+                   "RP-G12 YB read restart on a catalog read (yugabyte-db#15262)"),
         # Self-notifications arrive after ReadyForQuery (documented async delivery).
         "RP-G03": ("always", "group_id_tuned", None),
         "RP-G04": ("always", "group_id", None),

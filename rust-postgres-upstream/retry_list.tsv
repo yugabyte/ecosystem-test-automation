@@ -6,3 +6,4 @@ RP-G01	RP-G01 YB temp-namespace bug, GHI pending	SqlState(E42P01).*relation \\?"
 RP-G01	RP-G01 YB temp-namespace bug, GHI pending	SqlState(E42710).*already exists
 RP-G01	RP-G01 YB temp-namespace bug, GHI pending	SqlState(E08P01).*insufficient data left in message
 RP-G01	RP-G01 YB temp-namespace bug, GHI pending	enums.rs:\d+:\d+:.*is::<WrongType>
+RP-G12	RP-G12 YB read restart on a catalog read (yugabyte-db#15262)	SqlState(E40001).*Restart read required

@@ -10,10 +10,10 @@ set -e
 # workbook's test_id (utils/libtest_to_json.py).
 #
 # A failure whose error matches retry_list.tsv (an order-dependent YB bug,
-# RP-G01) is rerun alone, up to twice, 2 s after the previous cargo process
-# (RP-G01 hits a session opened right after one that used temp objects); if a
-# rerun passes it is reported PASSED with metadata.flaky and does not fail the
-# stage.
+# RP-G01, or a read restart on a catalog read, RP-G12) is rerun alone, up to
+# twice, 2 s after the previous cargo process (both hit a session opened right
+# after one that used temp objects); if a rerun passes it is reported PASSED
+# with metadata.flaky and does not fail the stage.
 #
 # Tests on skip_list.tsv are not run, except in upgrade builds (the
 # driver-upgrade-agent's, run from a driver-upgrade/ branch of this repo) or
