@@ -79,13 +79,17 @@ bundle exec rake compile -- --with-pg-config="$YB/postgres/bin/pg_config" > "$OU
 # * LISTEN/NOTIFY, off by default (RPG-01).
 CERTS="$OUT/certs"
 mkdir -p "$CERTS"
+# Not YugabyteDB's bin/openssl, which may be first on PATH: it reads an
+# openssl.cnf under its build host's paths and fails.
+OPENSSL=/usr/bin/openssl
+[ -x "$OPENSSL" ] || OPENSSL=openssl
 (
     cd "$CERTS"
-    openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=ruby-pg-ca \
+    "$OPENSSL" req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=ruby-pg-ca \
         -keyout ca.key -out ca.crt
-    openssl req -newkey rsa:2048 -nodes -subj /CN=127.0.0.1 -keyout node.127.0.0.1.key -out node.csr
+    "$OPENSSL" req -newkey rsa:2048 -nodes -subj /CN=127.0.0.1 -keyout node.127.0.0.1.key -out node.csr
     printf 'subjectAltName=IP:127.0.0.1,DNS:localhost\n' > san.ext
-    openssl x509 -req -in node.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 30 \
+    "$OPENSSL" x509 -req -in node.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 30 \
         -extfile san.ext -out node.127.0.0.1.crt
 ) > "$OUT/certs.log" 2>&1 || setup_failed "certs" "$(tail -20 "$OUT/certs.log")"
 # "can work with changing IO while connection setup" connects with
