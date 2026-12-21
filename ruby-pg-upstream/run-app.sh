@@ -1,0 +1,174 @@
+#!/bin/bash
+set -e
+
+# Runs the upstream spec suite of the ruby-pg fork (github.com/yugabyte/ruby-pg)
+# against a single-node YugabyteDB the stage starts: rspec over every spec in
+# one process, as upstream CI does, with spec/helpers.rb's own PostgreSQL
+# replaced by that server (yb_external_server.rb). Each example is one report
+# row named by the driver-upgrade-agent baseline workbook's test_id
+# (utils/rspec_to_json.py).
+#
+# A Ruby crash (RPG-08, YB libpq) fails the example it happened in and the
+# rest of the suite runs in a new process (rspec_resume.py).
+#
+# A failed test on retry_list.tsv is rerun alone, up to twice (retry.py); if a
+# rerun passes it is reported PASSED with metadata.flaky and does not fail
+# the stage.
+#
+# Tests on skip_list.tsv are not run, except in upgrade builds (the
+# driver-upgrade-agent's, run from a driver-upgrade/ branch of this repo) or
+# with UPSTREAM_RUN_SKIP_LISTED=true: then they run, are reported with
+# skip_listed, and their failures do not fail the stage, so a test an upgrade
+# fixes shows up.
+
+DIR="ruby-pg"
+BRANCH="${RUBY_PG_UPSTREAM_BRANCH:-master}"
+STAGE_DIR="$(cd "$(dirname "$0")" && pwd)"
+UTILS="$WORKSPACE/integrations/utils"
+OUT="$WORKSPACE/artifacts/ruby-pg-upstream"
+REPORT_FILE="$WORKSPACE/artifacts/test_report_ruby_pg_upstream.json"
+TOOL="upstream:ruby-pg"
+YB="$YUGABYTE_HOME_DIRECTORY"
+# Outside $OUT, which is cleared before tear-down.sh can destroy a leftover cluster.
+BASE="$WORKSPACE/ruby-pg-upstream-yb"
+
+# One FAILED row and exit, so a setup failure is not reported as an empty pass.
+setup_failed() {
+    echo "$2" > "$OUT/stack4json.log"
+    echo "[" > "$REPORT_FILE"
+    python3 "$UTILS/create_json.py" --test_name "$1" --script_name "ruby-pg-upstream/run-app.sh" \
+        --result FAILED --file_path "$OUT/stack4json.log" >> "$REPORT_FILE"
+    sed -i '$ s/,$//' "$REPORT_FILE"
+    echo "]" >> "$REPORT_FILE"
+    echo "TEST REPORT -------------------------"
+    cat "$REPORT_FILE"
+    exit 1
+}
+
+rm -rf "$OUT"
+mkdir -p "$OUT/tmp"
+
+if [ -d "$DIR" ]; then
+    echo "ruby-pg repository is already present"
+    cd "$DIR"
+    git fetch origin "$BRANCH"
+    git checkout -B "$BRANCH" "origin/$BRANCH"
+    git clean -fdxq
+else
+    echo "Cloning the ruby-pg repository, branch $BRANCH"
+    git clone --branch "$BRANCH" https://github.com/yugabyte/ruby-pg.git "$DIR"
+    cd "$DIR"
+fi
+git log --oneline -1
+
+export PATH="$PATH:/var/lib/jenkins/bin"
+echo "ruby: $(ruby -v)"
+command -v bundle > /dev/null || gem install bundler
+bundle install --jobs 4 > "$OUT/bundle.log" 2>&1 \
+    || setup_failed "bundle_install" "$(tail -40 "$OUT/bundle.log")"
+bundle exec rake compile -- --with-pg-config="$YB/postgres/bin/pg_config" > "$OUT/compile.log" 2>&1 \
+    || setup_failed "compile" "$(tail -60 "$OUT/compile.log")"
+
+# The suite's own server has, and these specs need:
+# * TLS: the SSL specs expect an encrypted connection. With TLS on, YB's
+#   default hba allows only hostssl, and the TcpGate specs connect with
+#   sslmode=disable, so the hba is the helper's own (md5 line first, then trust);
+# * transactional DDL: spec/helpers.rb wraps each example in BEGIN/ROLLBACK,
+#   and with DDL outside the transaction (the 2025.2 default) a CREATE TABLE
+#   survives the rollback and the next example's CREATE fails (RPG-02);
+# * LISTEN/NOTIFY, off by default (RPG-01).
+CERTS="$OUT/certs"
+mkdir -p "$CERTS"
+(
+    cd "$CERTS"
+    openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=ruby-pg-ca \
+        -keyout ca.key -out ca.crt
+    openssl req -newkey rsa:2048 -nodes -subj /CN=127.0.0.1 -keyout node.127.0.0.1.key -out node.csr
+    printf 'subjectAltName=IP:127.0.0.1,DNS:localhost\n' > san.ext
+    openssl x509 -req -in node.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 30 \
+        -extfile san.ext -out node.127.0.0.1.crt
+) > "$OUT/certs.log" 2>&1 || setup_failed "certs" "$(tail -20 "$OUT/certs.log")"
+# "can work with changing IO while connection setup" connects with
+# sslcert=tmp_test_specs/data/ruby-pg-ca-cert (a cert without its key, so the
+# TLS attempt fails and libpq falls back to plain), a file the helper's own
+# server setup writes. Without it libpq ignores sslcert and TLS succeeds.
+mkdir -p tmp_test_specs/data
+cp "$CERTS/ca.crt" tmp_test_specs/data/ruby-pg-ca-cert
+
+COMMON_FLAGS="ysql_yb_enable_listen_notify=true,ysql_yb_ddl_transaction_block_enabled=true"
+MASTER_FLAGS="$COMMON_FLAGS"
+TSERVER_FLAGS="$COMMON_FLAGS,use_client_to_server_encryption=true,certs_for_client_dir=$CERTS"
+TSERVER_FLAGS="$TSERVER_FLAGS,ysql_hba_conf_csv={host all testusermd5 ::1/128 md5,host all all all trust}"
+if [ "$ENABLE_CM" == "true" ]; then
+    echo "Starting YugabyteDB with Connection Manager"
+    TSERVER_FLAGS="$TSERVER_FLAGS,enable_ysql_conn_mgr=true,allowed_preview_flags_csv=enable_ysql_conn_mgr"
+fi
+
+"$YB/bin/yb-ctl" destroy || true
+"$YB/bin/yugabyted" destroy || true
+"$YB/bin/yugabyted" destroy --base_dir "$BASE" || true
+rm -rf "$BASE"
+# yugabyted can exit 0 when the database failed to start; the ysqlsh wait
+# below is what decides.
+"$YB/bin/yugabyted" start --advertise_address=127.0.0.1 --base_dir "$BASE" --ui=false \
+    --master_flags "$MASTER_FLAGS" --tserver_flags "$TSERVER_FLAGS" > "$OUT/yugabyted.log" 2>&1 \
+    || setup_failed "yugabyted_start" "$(tail -40 "$OUT/yugabyted.log")"
+up=0
+for _ in $(seq 1 90); do
+    err="$("$YB/bin/ysqlsh" -h 127.0.0.1 -U yugabyte -c 'select 1' 2>&1 >/dev/null)" && { up=1; break; }
+    sleep 2
+done
+if [ "$up" != 1 ]; then
+    setup_failed "yugabyted_start" "ysqlsh never connected in 180s: $err
+$(tr '\r' '\n' < "$OUT/yugabyted.log" | tail -8)"
+fi
+# The first LISTEN on a new cluster creates pg_yb_notifications in the
+# background and fails with "please try after a few seconds" until it exists;
+# without this the first notify specs fail on setup, not on the driver.
+for _ in $(seq 1 30); do
+    "$YB/bin/ysqlsh" -h 127.0.0.1 -U yugabyte -c 'LISTEN warmup' > /dev/null 2>&1 && break
+    sleep 2
+done
+
+RUN_SKIPPED="${UPSTREAM_RUN_SKIP_LISTED:-false}"
+# The job's ECOSYS_TEST_AUTO_BRANCH_NAME, e.g. */driver-upgrade/ruby-pg-1a2b3c4d-1.
+if [[ "${ECOSYS_TEST_AUTO_BRANCH_NAME#\*/}" == driver-upgrade/* ]]; then
+    RUN_SKIPPED=true
+fi
+# Skipped test_ids, one per line; yb_external_server.rb excludes exactly these.
+SKIPS="$OUT/skips.txt"
+: > "$SKIPS"
+if [ "$RUN_SKIPPED" != "true" ]; then
+    python3 "$UTILS/upstream_skiplist.py" active "$STAGE_DIR/skip_list.tsv" --cm "$ENABLE_CM" \
+        | cut -f3 > "$SKIPS"
+    sed 's/^/Skipping /' "$SKIPS"
+else
+    echo "Running skip-listed tests too (UPSTREAM_RUN_SKIP_LISTED=true)"
+fi
+
+export PGHOST=127.0.0.1 PGPORT=5433 PGUSER=yugabyte RUBY_PG_TEST_DIR="$OUT/tmp"
+export RSPEC_EXAMPLES_OUT="$OUT/examples.jsonl" RSPEC_SKIP_IDS="$SKIPS"
+RSPEC=(bundle exec rspec --require "$STAGE_DIR/yb_external_server.rb" -I lib)
+set +e
+# Not through tee: when rspec dies, its tcp_gate_switcher_process.rb child
+# lives on holding the pipe, and the stage hangs until its timeout.
+python3 "$STAGE_DIR/rspec_resume.py" "$OUT/examples.jsonl" "$OUT/rspec.log" \
+    "${RSPEC[@]}" --format progress spec
+rc=$?
+pkill -f "$PWD/spec/helpers/tcp_gate_switcher_process.rb" 2> /dev/null
+python3 "$STAGE_DIR/retry.py" "$OUT/examples.jsonl" "$STAGE_DIR/retry_list.tsv" "$OUT/retries.jsonl" \
+    "${RSPEC[@]}"
+pkill -f "$PWD/spec/helpers/tcp_gate_switcher_process.rb" 2> /dev/null
+set -e
+
+OVERALL_STATUS=0
+python3 "$UTILS/rspec_to_json.py" --tool "$TOOL" --skip-list "$STAGE_DIR/skip_list.tsv" --cm "$ENABLE_CM" \
+    "$OUT/examples.jsonl" "$rc" "$OUT/rspec.log" "$OUT/retries.jsonl" > "$REPORT_FILE" \
+    || OVERALL_STATUS=1
+[ -s "$REPORT_FILE" ] || setup_failed "report" "utils/rspec_to_json.py wrote no report"
+
+echo "TEST REPORT -------------------------"
+cat "$REPORT_FILE"
+readlink -f "$REPORT_FILE"
+
+exit $OVERALL_STATUS
