@@ -25,22 +25,32 @@ the workbook changes, rather than editing it by hand:
     python3 utils/upstream_skiplist.py retry npgsql-smart <workbook.json> \
         > npgsql/retry_list.tsv
 
+    python3 utils/upstream_skiplist.py generate ruby-pg <workbook.json> \
+        > ruby-pg-upstream/skip_list.tsv
+
+    python3 utils/upstream_skiplist.py retry ruby-pg <workbook.json> \
+        > ruby-pg-upstream/retry_list.tsv
+
     python3 utils/upstream_skiplist.py active <skip_list.tsv> --cm true
 
 The list is tab-separated: test_id, when, reason, crate, test_path. `when` is
 `always`, or `cm` for an entry that applies only with Connection Manager on.
 crate and test_path are the libtest package and name (empty for rspec and
-nunit, whose stages exclude tests by test_id).
+nunit, whose stages exclude tests by test_id; rspec's is
+`<spec file>::<full description>`).
 
 The retry list's tests are not skipped; a failure on it is rerun alone, up to
 twice (the stage's run-app.sh or retry.py), and passes as flaky if a rerun
-passes (utils/libtest_to_json.py, utils/trx_to_json.py). Its rows depend on
-the driver's ID_STYLE:
+passes (utils/libtest_to_json.py, utils/trx_to_json.py, utils/rspec_to_json.py).
+Its rows depend on the driver's ID_STYLE:
 - libtest: group_id, reason, hint; one row per match_hints entry of a retry
   group, and a failure is retried when its error matches a hint (RP-G01 can
   hit any test that follows one using temp objects).
 - rspec, nunit: test_id, group_id, reason; one row per test of a retry group,
-  and a failure is retried when it is one of them.
+  and a failure is retried when it is one of them. ruby-pg's match_hints
+  describe the failures of the workbook's first, flag-off run (e.g.
+  "LISTEN/NOTIFY is disabled"), not the timing failures that remain, so they
+  cannot select them.
 The header row names the columns; load_retry reads either.
 """
 import argparse
@@ -58,7 +68,29 @@ import sys
 # rust-postgres: the stage tests the fork's master, so its columns are the
 # workbook's master results (group_id). RP-G05 is recorded only for the
 # upgrade branch, where the expired certificate (RP-G09) no longer hides it.
+# ruby-pg: the stage tests the fork's master (the workbook's group_id column).
+# A group may have several rules, each with a row filter `where` (column ->
+# value, case-insensitive): RPG-01's rows marked flaky are retried, the two
+# that failed in every run are skipped. RPG-09..RPG-14 are fork bugs a driver
+# change fixes, so they are not listed and fail the stage until it lands.
 RULES = {
+    "ruby-pg": {
+        "RPG-01": [("always", "group_id", None, {"flaky": "no"}),
+                   ("retry", "group_id", None, {"flaky": "yes"})],
+        "RPG-03": ("always", "group_id", None),
+        "RPG-04": ("always", "group_id", None),
+        "RPG-05": ("always", "group_id", None),
+        "RPG-06": ("always", "group_id", None),
+        "RPG-07": ("retry", "group_id", None),
+        # Crashes the Ruby process (YB libpq); rspec_resume.py survives it when
+        # skip-listed tests run.
+        "RPG-08": ("always", "group_id", None),
+        "RPG-16": ("always", "group_id", None),
+        "RPG-18": ("always", "group_id", None),
+        "RPG-19": ("always", "group_id", None),
+        "RPG-20": ("retry", "group_id", None),
+        "RPG-21": ("cm", "group_id", None),
+    },
     "rust-postgres": {
         # Order-dependent: which test hits it changes with the tests before it
         # (any of ~66 tests that create temp objects), so it is retried alone
@@ -111,7 +143,7 @@ RULES = {
 
 # How a driver's tests are named and retried: libtest (crate and test path,
 # retried by error hint) or rspec/nunit (test_id only, retried by test_id).
-ID_STYLE = {"rust-postgres": "libtest", "npgsql": "nunit", "npgsql-smart": "nunit"}
+ID_STYLE = {"rust-postgres": "libtest", "ruby-pg": "rspec", "npgsql": "nunit", "npgsql-smart": "nunit"}
 
 COLUMNS = ("test_id", "when", "reason", "crate", "test_path")
 RETRY_COLUMNS = ("group_id", "reason", "hint")
@@ -185,7 +217,7 @@ def generate(driver, workbook):
         sys.exit("a test_id has a tab or newline")
     # libtest --skip is matched against the name in every binary of the run, so
     # a skipped name must not also belong to a test that is not skipped. rspec
-    # and nunit exclude by test_id.
+    # and nunit exclude by test_id, which names one test.
     skipped = {(r[3], r[4]) for r in rows}
     clash = sorted({t["test_id"] for t in workbook["tests"]
                     if t.get("test_path") and (t.get("crate"), t["test_path"]) not in skipped
