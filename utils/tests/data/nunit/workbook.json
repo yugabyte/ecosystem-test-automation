@@ -1,0 +1,256 @@
+{
+ "origin": "baseline-run 2026-12-21 (ecosystem-test-automation npgsql-upstream and npgsql stages on dua-host, CM off and on)",
+ "run_date": "2026-12-21",
+ "groups": [
+  {
+   "group_id": "NPG-01",
+   "title": "Fork tests expect upstream's namespaces and default port",
+   "category": "Driver change needed",
+   "ghi_link": "",
+   "ghi_state": "n/a (test bug in the fork)",
+   "match_hints": "YBNpgsql.PostgresException (0x80004005) || NpgsqlTypes.NpgsqlRange`1 || Npgsql.Tests.SchemaTests+ || Expected and actual are both <System.String["
+  },
+  {
+   "group_id": "NPG-02",
+   "title": "PostGIS is not available on YB",
+   "category": "YB known issue (GHI)",
+   "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/7558",
+   "ghi_state": "open",
+   "match_hints": "extension \"postgis\" is not available"
+  },
+  {
+   "group_id": "NPG-03",
+   "title": "MERGE is not supported",
+   "category": "YB known issue (GHI)",
+   "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/19064",
+   "ghi_state": "open (also #4289)",
+   "match_hints": "This statement not supported yet"
+  },
+  {
+   "group_id": "NPG-04",
+   "title": "Scrollable cursors: FETCH BACKWARD and MOVE are not supported",
+   "category": "YB known issue (GHI)",
+   "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/6514",
+   "ghi_state": "open",
+   "match_hints": "FETCH BACKWARD not supported yet || MOVE not supported yet"
+  },
+  {
+   "group_id": "NPG-05",
+   "title": "Large objects are not supported",
+   "category": "YB known issue (GHI)",
+   "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/25318",
+   "ghi_state": "open",
+   "match_hints": "pg_largeobject_metadata"
+  },
+  {
+   "group_id": "NPG-06",
+   "title": "Databases support only UTF8 encoding",
+   "category": "PG/YB behaviour difference (documented or by design)",
+   "ghi_link": "",
+   "ghi_state": "",
+   "match_hints": "value other than unicode or utf8"
+  },
+  {
+   "group_id": "NPG-07",
+   "title": "Rows come back in a different order without ORDER BY",
+   "category": "PG/YB behaviour difference (documented or by design)",
+   "ghi_link": "",
+   "ghi_state": "",
+   "match_hints": ""
+  },
+  {
+   "group_id": "NPG-08",
+   "title": "Physical replication is not supported",
+   "category": "PG/YB behaviour difference (documented or by design)",
+   "ghi_link": "",
+   "ghi_state": "",
+   "match_hints": "YSQL only supports logical replication slots || IDENTIFY_SYSTEM"
+  },
+  {
+   "group_id": "NPG-09",
+   "title": "Logical replication features YB does not support",
+   "category": "YB known issue (GHI)",
+   "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/19263",
+   "ghi_state": "open (temporary slots #19263; two_phase #24025; no-PK tables #29423 closed, behind a preview flag)",
+   "match_hints": "temporary replication slot is not yet supported || two_phase is not supported || REPLICA IDENTITY USING INDEX not supported || publishing only a subset of DML || cannot be replicated"
+  },
+  {
+   "group_id": "NPG-10",
+   "title": "pg_stat_replication fails while a slot exists that never streamed",
+   "category": "YB known issue (GHI)",
+   "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/36176",
+   "ghi_state": "closed 2026-10-30 without a linked commit; reproduces on 2025.2.6.0-b111",
+   "match_hints": "does not have active pid"
+  },
+  {
+   "group_id": "NPG-11",
+   "title": "Self-notification arrives after the NOTIFY command completes",
+   "category": "PG/YB behaviour difference (documented or by design)",
+   "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/31479",
+   "ghi_state": "related only: LISTEN/NOTIFY enhancements parent; the docs link is the evidence",
+   "match_hints": ""
+  },
+  {
+   "group_id": "NPG-12",
+   "title": "Query results are buffered, not streamed (ysql_output_buffer_size)",
+   "category": "PG/YB behaviour difference (documented or by design)",
+   "ghi_link": "",
+   "ghi_state": "",
+   "match_hints": ""
+  },
+  {
+   "group_id": "NPG-13",
+   "title": "No abstract unix-domain socket",
+   "category": "PG/YB behaviour difference (documented or by design)",
+   "ghi_link": "",
+   "ghi_state": "",
+   "match_hints": "abstract unix domain socket"
+  },
+  {
+   "group_id": "NPG-16",
+   "title": "Connection Manager: unix-domain socket connections are not supported",
+   "category": "PG/YB behaviour difference (documented or by design)",
+   "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/20048",
+   "ghi_state": "open",
+   "match_hints": "No PostgreSQL unix domain socket was found"
+  },
+  {
+   "group_id": "NPG-14",
+   "title": "Connection Manager: the backend PID the client sees is not the backend's",
+   "category": "PG/YB behaviour difference (documented or by design)",
+   "ghi_link": "",
+   "ghi_state": "",
+   "match_hints": ""
+  },
+  {
+   "group_id": "NPG-15",
+   "title": "Connection Manager: no SCRAM-SHA-256-PLUS (channel binding)",
+   "category": "PG/YB behaviour difference (documented or by design)",
+   "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/28108",
+   "ghi_state": "closed (flag + docs)",
+   "match_hints": "SCRAM-SHA-256-PLUS"
+  },
+  {
+   "group_id": "NPG-17",
+   "title": "Logical replication: the stream started at IDENTIFY_SYSTEM's position delivers nothing",
+   "category": "YB known issue (GHI)",
+   "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/41124",
+   "ghi_state": "open; related only (unproven)",
+   "match_hints": ""
+  },
+  {
+   "group_id": "NPG-18",
+   "title": "Throughput-bound tests exceed NUnit's 30 s timeout on YB",
+   "category": "PG/YB behaviour difference (documented or by design)",
+   "ghi_link": "",
+   "ghi_state": "",
+   "match_hints": "Test exceeded Timeout value"
+  },
+  {
+   "group_id": "NPG-19",
+   "title": "Read restart error on a fresh connection's first statement (once)",
+   "category": "Flaky",
+   "ghi_link": "",
+   "ghi_state": "",
+   "match_hints": "Restart read required"
+  },
+  {
+   "group_id": "NPG-S01",
+   "title": "Pool hands out a connector that was closed while idle",
+   "category": "Driver change needed",
+   "ghi_link": "",
+   "ghi_state": "n/a (driver bug)",
+   "match_hints": "connection is in state Open but connector is in state Closed"
+  },
+  {
+   "group_id": "NPG-S02",
+   "title": "The fork's YB* tests leak state from one test into the next",
+   "category": "Test setup/environment",
+   "ghi_link": "",
+   "ghi_state": "",
+   "match_hints": ""
+  },
+  {
+   "group_id": "NPG-S03",
+   "title": "YB* tests ignore ENABLE_CM",
+   "category": "Driver change needed",
+   "ghi_link": "",
+   "ghi_state": "n/a (test bug)",
+   "match_hints": ""
+  },
+  {
+   "group_id": "NPG-S04",
+   "title": "driver-examples C# app: unhandled exception on Ctrl+C; node 2 restarts without CM",
+   "category": "Test setup/environment",
+   "ghi_link": "",
+   "ghi_state": "",
+   "match_hints": "TaskCanceledException"
+  },
+  {
+   "group_id": "NPG-S05",
+   "title": "checkNodeDownPrimary: the only seed host is the node the test stops",
+   "category": "Flaky",
+   "ghi_link": "",
+   "ghi_state": "n/a (test)",
+   "match_hints": "Failed to connect to 127.0.0.1:5433"
+  },
+  {
+   "group_id": "NPG-S06",
+   "title": "Example setup: first DDL after cluster create is terminated under Connection Manager",
+   "category": "Test setup/environment",
+   "ghi_link": "",
+   "ghi_state": "",
+   "match_hints": "Failed to abort DDL transaction: Shutdown connection"
+  }
+ ],
+ "tests": [
+  {
+   "test_id": "YBNpgsql.Tests.CopyTests(NonMultiplexing).Prepended_messages",
+   "suite": "Npgsql.Tests",
+   "group_id": "NPG-19",
+   "yb_result": "passed",
+   "baseline_cm_off": "passed",
+   "baseline_cm_on": "flaky (passed; failed in verification run v1)"
+  },
+  {
+   "test_id": "YBNpgsql.Tests.LargeObjectTests.Test",
+   "suite": "Npgsql.Tests",
+   "group_id": "NPG-05",
+   "yb_result": "failed",
+   "baseline_cm_off": "failed",
+   "baseline_cm_on": "failed"
+  },
+  {
+   "test_id": "YBNpgsql.Tests.ReaderTests(NonMultiplexing,Default).Seek_columns",
+   "suite": "Npgsql.Tests",
+   "group_id": "",
+   "yb_result": "passed",
+   "baseline_cm_off": "passed",
+   "baseline_cm_on": "passed"
+  },
+  {
+   "test_id": "YBNpgsql.Tests.SecurityTests.ScramPlus",
+   "suite": "Npgsql.Tests",
+   "group_id": "NPG-15",
+   "yb_result": "passed",
+   "baseline_cm_off": "passed",
+   "baseline_cm_on": "failed (alone: F,F,F)"
+  },
+  {
+   "test_id": "YBNpgsql.Tests.YBFallBackTopologyExtended.checkNodeDownPrimary",
+   "suite": "smart",
+   "group_id": "NPG-S05",
+   "yb_result": "failed",
+   "baseline_cm_off": "failed",
+   "baseline_cm_on": "passed"
+  },
+  {
+   "test_id": "YBNpgsql.Tests.YBLoadBalancerTests.TestLoadBalance1",
+   "suite": "smart",
+   "group_id": "",
+   "yb_result": "passed",
+   "baseline_cm_off": "passed",
+   "baseline_cm_on": "passed"
+  }
+ ]
+}
