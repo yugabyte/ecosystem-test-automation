@@ -39,6 +39,11 @@ dotnet_setup() {
     export DOTNET_CLI_TELEMETRY_OPTOUT=1
     export DOTNET_NOLOGO=1
     export DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
+    # Npgsql strong-name signs its assemblies with SHA-1. The EL9 agents'
+    # system crypto policy refuses SHA-1 signatures, so csc fails with
+    # "error:03000098:digital envelope routines::invalid digest". This EL9
+    # OpenSSL switch re-allows them for this build only.
+    export OPENSSL_ENABLE_SHA1_SIGNATURES=1
     # .NET needs libicu for culture data; without it the runtime refuses to
     # start. Invariant mode runs, but culture-dependent tests then differ.
     if ! ldconfig -p 2> /dev/null | grep -q libicuuc; then
