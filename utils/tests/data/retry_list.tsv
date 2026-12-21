@@ -1,0 +1,2 @@
+group_id	reason	hint
+RP-G01	RP-G01 temp	SqlState(E42704).*type \\?"[^"]+\\?" does not exist

@@ -1,0 +1,74 @@
+   Compiling yb-postgres v0.19.0
+    Finished test [unoptimized + debuginfo] target(s) in 1.00s
+     Running unittests src/lib.rs (target/debug/deps/postgres-1a2b3c)
+
+running 3 tests
+test config::tests::parse ... ok
+test config::tests::skipped_upstream ... ignored
+test config::tests::fails ... FAILED
+
+failures:
+
+---- config::tests::fails stdout ----
+thread 'config::tests::fails' panicked at src/config.rs:10:5:
+assertion `left == right` failed
+  left: 1
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+failures:
+    config::tests::fails
+
+test result: FAILED. 1 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out
+
+     Running tests/test.rs (target/debug/deps/test-4d5e6f)
+
+running 4 tests
+test runtime::interleaved ... NOTICE:  relation "t" already exists, skipping
+ok
+test runtime::interleaved_fail ... server said: goodbye
+FAILED
+test src/compile-fail/bad-enum.rs ... ok
+test types::temp_type ... FAILED
+
+failures:
+
+---- runtime::interleaved_fail stdout ----
+thread 'runtime::interleaved_fail' panicked at tests/test/runtime.rs:40:9:
+called `Result::unwrap()` on an `Err` value: Error { kind: Closed }
+---- types::temp_type stdout ----
+thread 'types::temp_type' panicked at tests/test/types/mod.rs:77:10:
+called `Result::unwrap()` on an `Err` value: Error { kind: Db, cause: Some(DbError { severity: "ERROR", code: SqlState(E42704), message: "type \"mood\" does not exist" }) }
+
+failures:
+    runtime::interleaved_fail
+    types::temp_type
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out
+
+   Doc-tests postgres_types
+
+running 5 tests
+test src/lib.rs - FromSql (line 30) ... ok
+test src/lib.rs - FromSql (line 9) ... ok
+test src/lib.rs - FromSql (line 120) ... ok
+test src/lib.rs - ToSql (line 50) - compile ... FAILED
+test src/lib.rs - Json (line 200) ... [32mok[0m
+
+failures:
+
+---- src/lib.rs - ToSql (line 50) stdout ----
+error[E0425]: cannot find value `x` in this scope
+Couldn't compile the test.
+
+failures:
+    src/lib.rs - ToSql (line 50)
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out
+
+   Doc-tests unknown_crate
+
+running 1 test
+test src/lib.rs - (line 3) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out

@@ -1,0 +1,46 @@
+{
+ "packages": [
+  {
+   "id": "pg 0.1",
+   "name": "yb-postgres",
+   "targets": [
+    {
+     "name": "postgres",
+     "kind": [
+      "lib"
+     ]
+    },
+    {
+     "name": "test",
+     "kind": [
+      "test"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "types 0.1",
+   "name": "yb-postgres-types",
+   "targets": [
+    {
+     "name": "postgres-types",
+     "kind": [
+      "lib"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "derive 0.1",
+   "name": "yb-postgres-derive",
+   "targets": [
+    {
+     "name": "postgres-derive",
+     "kind": [
+      "proc-macro"
+     ]
+    }
+   ]
+  }
+ ]
+}
