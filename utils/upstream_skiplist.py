@@ -56,7 +56,9 @@ import sys
 # ruby-pg: the stage tests the fork's master (the workbook's group_id column).
 # A group may have several rules, each with a row filter `where` (column ->
 # value, case-insensitive): RPG-01's rows marked flaky are retried, the two
-# that failed in every run are skipped. RPG-09..RPG-14 are fork bugs a driver
+# that failed in every run are skipped. RPG-06 (':' in YSQL's socket
+# directory) passes with CM off, as run-app.sh gives the specs a link without
+# ':'; with CM on there is no Unix socket on 5433. RPG-09..RPG-14 are fork bugs a driver
 # change fixes, so they are not listed and fail the stage until it lands.
 # Every skipped ruby-pg group cites its evidence (EVIDENCE below); the ones
 # that are not DB-side have their reason here instead of a GHI.
@@ -70,11 +72,13 @@ RULES = {
                    "RPG-05: Spec in ruby-pg 1.5.6 assumes its own connection is the only pg_stat_activity"
                    " row with its usename and application_name; upstream relaxed it in 1.5.7 (acb7fae)."
                    " The YB ASH worker labels itself the way PG background and parallel workers can."),
-        "RPG-06": ("always", "group_id",
-                   "RPG-06: Spec percent-encodes only '/' in the socket path; YB's socket directory"
-                   " .yb.<ip>:<port> is valid and libpq parses it when ':' is encoded. Fails the same"
-                   " on vanilla PG with such a directory."),
-        "RPG-07": ("retry", "group_id", None),
+        "RPG-06": ("cm", "group_id",
+                   "RPG-06: With Connection Manager on, the spec's Unix-socket connection to port 5433"
+                   " is refused: Connection Manager serves 5433 over TCP. With it off the stage's socket"
+                   " link without ':' makes the spec pass."),
+        # No primary key, so YB's row order is random per run: retries fail
+        # about 1 in 8 (2026-12-21), so it is skipped.
+        "RPG-07": ("always", "group_id", None),
         # Crashes the Ruby process (YB libpq); rspec_resume.py survives it when
         # skip-listed tests run.
         "RPG-08": ("always", "group_id", None),

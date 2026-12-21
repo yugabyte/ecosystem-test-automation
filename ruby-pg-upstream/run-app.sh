@@ -155,6 +155,12 @@ else
     echo "Running skip-listed tests too (UPSTREAM_RUN_SKIP_LISTED=true)"
 fi
 
+# RPG-06: the socket specs build postgres://<dir with '/' as %2F>:5433/test,
+# and the ':' in YSQL's socket directory (/tmp/.yb.127.0.0.1:5433) breaks
+# that URI. A short link to it without ':' is the same socket.
+SOCKET_LINK="$(mktemp -u /tmp/ruby-pg-sock.XXXXXX)"
+ln -s /tmp/.yb.127.0.0.1:5433 "$SOCKET_LINK"
+export RSPEC_UNIX_SOCKET="$SOCKET_LINK"
 export PGHOST=127.0.0.1 PGPORT=5433 PGUSER=yugabyte RUBY_PG_TEST_DIR="$OUT/tmp"
 export RSPEC_EXAMPLES_OUT="$OUT/examples.jsonl" RSPEC_SKIP_IDS="$SKIPS"
 RSPEC=(bundle exec rspec --require "$STAGE_DIR/yb_external_server.rb" -I lib)
@@ -168,6 +174,7 @@ pkill -f "$PWD/spec/helpers/tcp_gate_switcher_process.rb" 2> /dev/null
 python3 "$STAGE_DIR/retry.py" "$OUT/examples.jsonl" "$STAGE_DIR/retry_list.tsv" "$OUT/retries.jsonl" \
     "${RSPEC[@]}"
 pkill -f "$PWD/spec/helpers/tcp_gate_switcher_process.rb" 2> /dev/null
+rm -f "$SOCKET_LINK"
 set -e
 
 OVERALL_STATUS=0

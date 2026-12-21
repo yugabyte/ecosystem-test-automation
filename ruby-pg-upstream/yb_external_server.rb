@@ -25,8 +25,9 @@ module YbExternalServer
     @test_dir.mkpath
     @logfile = @test_dir + 'setup.log'
     @conninfo = "host=localhost port=#{@port} dbname=test"
-    # YSQL's unix socket directory; the specs that use it are RPG-06.
-    @unix_socket = "/tmp/.yb.127.0.0.1:#{@port}"
+    # YSQL's unix socket directory, /tmp/.yb.<ip>:<port>. The specs put it in
+    # a URI escaping only '/', so run-app.sh gives them a link without ':'.
+    @unix_socket = ENV['RSPEC_UNIX_SOCKET'] || "/tmp/.yb.127.0.0.1:#{@port}"
   end
 
   def create_test_db
