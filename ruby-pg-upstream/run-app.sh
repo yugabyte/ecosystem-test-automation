@@ -20,9 +20,13 @@ set -e
 # with UPSTREAM_RUN_SKIP_LISTED=true: then they run, are reported with
 # skip_listed, and their failures do not fail the stage, so a test an upgrade
 # fixes shows up.
+#
+# RUBY_PG_BRANCH (default master) is the branch tested, as in the ruby-pg
+# smart-driver stage; RUBY_PG_REPO overrides the repository URL.
 
 DIR="ruby-pg"
-BRANCH="${RUBY_PG_UPSTREAM_BRANCH:-master}"
+BRANCH="${RUBY_PG_BRANCH:-master}"
+REPO="${RUBY_PG_REPO:-https://github.com/yugabyte/ruby-pg.git}"
 STAGE_DIR="$(cd "$(dirname "$0")" && pwd)"
 UTILS="$WORKSPACE/integrations/utils"
 OUT="$WORKSPACE/artifacts/ruby-pg-upstream"
@@ -51,12 +55,13 @@ mkdir -p "$OUT/tmp"
 if [ -d "$DIR" ]; then
     echo "ruby-pg repository is already present"
     cd "$DIR"
+    git remote set-url origin "$REPO"
     git fetch origin "$BRANCH"
     git checkout -B "$BRANCH" "origin/$BRANCH"
     git clean -fdxq
 else
     echo "Cloning the ruby-pg repository, branch $BRANCH"
-    git clone --branch "$BRANCH" https://github.com/yugabyte/ruby-pg.git "$DIR"
+    git clone --branch "$BRANCH" "$REPO" "$DIR"
     cd "$DIR"
 fi
 git log --oneline -1
