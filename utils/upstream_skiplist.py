@@ -82,6 +82,12 @@ RULES = {
         # Crashes the Ruby process (YB libpq); rspec_resume.py survives it when
         # skip-listed tests run.
         "RPG-08": ("always", "group_id", None),
+        # Only the :ipv6 specs (expected "fail (RPG-15)"); the group's other
+        # loopback specs pass with the stage's server on 127.0.0.1.
+        "RPG-15": ("always", "group_id",
+                   "RPG-15: Jenkins agents resolve localhost to ::1 and 127.0.0.1, so spec/helpers.rb runs the"
+                   " :ipv6 specs; the stage's server listens on 127.0.0.1 only, so ::1 is refused. Not DB-side.",
+                   {"expected": "fail (RPG-15)"}),
         "RPG-16": ("always", "group_id",
                    "RPG-16: Spec needs a second initdb'd read-only server; the external-server harness"
                    " provides one. YB behaves like PG for target_session_attrs."),
