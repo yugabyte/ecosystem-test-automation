@@ -93,6 +93,10 @@ RULES = {
                    " fixed upstream (ba6da79/c79eb6f, 1.7.1)."),
         "RPG-20": ("retry", "group_id", None),
         "RPG-21": ("cm", "group_id", None),
+        "RPG-22": ("always", "group_id",
+                   "network canary: compares against postgres master's latest commit; not a driver or DB test"),
+        "RPG-23": ("cm", "group_id",
+                   "by-design CM difference: duplicate Parse overwrites instead of 42P05 (GHI #30543)"),
     },
     "rust-postgres": {
         # Order-dependent: which test hits it changes with the tests before it
