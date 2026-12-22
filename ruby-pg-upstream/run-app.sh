@@ -57,7 +57,8 @@ if [ -d "$DIR" ]; then
     cd "$DIR"
     git remote set-url origin "$REPO"
     git fetch origin "$BRANCH"
-    git checkout -B "$BRANCH" "origin/$BRANCH"
+    # -f: drops the psych pin below if an earlier run added it.
+    git checkout -f -B "$BRANCH" "origin/$BRANCH"
     git clean -fdxq
 else
     echo "Cloning the ruby-pg repository, branch $BRANCH"
@@ -68,6 +69,13 @@ git log --oneline -1
 
 export PATH="$PATH:/var/lib/jenkins/bin"
 echo "ruby: $(ruby -v)"
+# rdoc needs psych >= 4. psych 5 no longer embeds libyaml and fails to build
+# without yaml.h, which the Jenkins agents lack; psych 4 embeds it when the
+# header is missing.
+if ! (cd "$OUT/tmp" && ruby -rmkmf -e 'exit(find_header("yaml.h") ? 0 : 1)') > /dev/null 2>&1; then
+    echo "No yaml.h: pinning psych to ~> 4.0"
+    echo 'gem "psych", "~> 4.0"' >> Gemfile
+fi
 command -v bundle > /dev/null || gem install bundler
 # `bundle check` first: an install with every gem present still contacts rubygems.org.
 bundle check > "$OUT/bundle.log" 2>&1 || bundle install --jobs 4 > "$OUT/bundle.log" 2>&1 \
