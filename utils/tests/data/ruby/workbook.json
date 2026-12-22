@@ -26,7 +26,8 @@
      "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/31563", "ghi_state": "open"},
     {"group_id": "RPG-22", "title": "embed_params network canary", "category": "upstream canary"},
     {"group_id": "RPG-23", "title": "CM duplicate Parse overwrites", "category": "by design",
-     "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/30543", "ghi_state": "open"}
+     "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/30543", "ghi_state": "open"},
+    {"group_id": "RPG-24", "title": "OS user as a DB role", "category": "Test setup/environment"}
   ],
   "tests": [
     {"test_id": "spec/pg/connection_spec.rb::YSQL::Connection waits for notify", "group_id": "RPG-01", "flaky": "yes"},
@@ -43,6 +44,7 @@
     {"test_id": "spec/pg/connection_spec.rb::YSQL::Connection connects using URI with multiple hosts", "group_id": "RPG-15",
      "expected": "pass"},
     {"test_id": "spec/pg/connection_spec.rb::YSQL::Connection honors target_session_attrs", "group_id": "RPG-16"},
+    {"test_id": "spec/pg/connection_spec.rb::YSQL::Connection connect via {} and pg_service file", "group_id": "RPG-24"},
     {"test_id": "spec/pg/connection_spec.rb::YSQL::Connection m17n escapes", "group_id": "RPG-18"},
     {"test_id": "spec/pg/scheduler_spec.rb::with a Fiber scheduler waits when sending query data", "group_id": "RPG-19"},
     {"test_id": "spec/pg/connection_spec.rb::YSQL::Connection times out after connect_timeout seconds", "group_id": "RPG-20", "flaky": "yes"},

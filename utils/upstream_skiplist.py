@@ -89,8 +89,8 @@ RULES = {
                    " :ipv6 specs; the stage's server listens on 127.0.0.1 only, so ::1 is refused. Not DB-side.",
                    {"expected": "fail (RPG-15)"}),
         "RPG-16": ("always", "group_id",
-                   "RPG-16: Spec needs a second initdb'd read-only server; the external-server harness"
-                   " provides one. YB behaves like PG for target_session_attrs."),
+                   "RPG-16: Spec needs a second initdb'd server (read-only, or one it stops); the external-server"
+                   " harness provides one. YB behaves like PG for target_session_attrs."),
         "RPG-18": ("always", "group_id",
                    "RPG-18: Client-side bug in ruby-pg 1.5.6 class-level escape after set_client_encoding;"
                    " fails on vanilla PG with vanilla libpq; fixed upstream after 1.5.6."),
@@ -103,6 +103,9 @@ RULES = {
                    "network canary: compares against postgres master's latest commit; not a driver or DB test"),
         "RPG-23": ("cm", "group_id",
                    "by-design CM difference: duplicate Parse overwrites instead of 42P05 (GHI #30543)"),
+        "RPG-24": ("always", "group_id",
+                   "RPG-24: spec/helpers.rb connects as $USER, the superuser of the server it would initdb;"
+                   " the stage's YB has no role for the agents' user ('jenkins'). Not DB-side."),
     },
     "rust-postgres": {
         # Order-dependent: which test hits it changes with the tests before it
