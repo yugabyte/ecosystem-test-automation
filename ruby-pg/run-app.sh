@@ -1,4 +1,5 @@
 #!/bin/bash
+rm -f "$WORKSPACE"/artifacts/test_report_*.json  # driver-upgrade-agent
 set -e
 
 DIR="driver-examples"
@@ -47,6 +48,11 @@ echo "Building the ysql gem from ruby-pg branch $RUBY_PG_BRANCH..."
 rm -rf "$GEM_SRC"
 git clone --depth 1 --branch "$RUBY_PG_BRANCH" "$RUBY_PG_REPO" "$GEM_SRC"
 git -C "$GEM_SRC" log --oneline -1
+# --- driver-upgrade-agent: build the gem from yugabyte/ruby-pg@368de2c2c83cd3a03ec7d9937300c33570610ba8, not the branch.
+git -C "$GEM_SRC" fetch --quiet --depth 1 "https://github.com/yugabyte/ruby-pg.git" 368de2c2c83cd3a03ec7d9937300c33570610ba8
+git -C "$GEM_SRC" checkout --quiet --detach 368de2c2c83cd3a03ec7d9937300c33570610ba8
+git -C "$GEM_SRC" log --oneline -1
+# --- end driver-upgrade-agent
 (cd "$GEM_SRC" && gem build yugabytedb-ysql.gemspec)
 # Any other installed version (the published one has the same number) would
 # be what `require 'ysql'` loads.
