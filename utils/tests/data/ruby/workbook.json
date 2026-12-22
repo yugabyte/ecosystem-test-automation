@@ -22,7 +22,10 @@
     {"group_id": "RPG-19", "title": "TcpGate", "category": "Fails on vanilla PG too (upstream/env)"},
     {"group_id": "RPG-20", "title": "port held", "category": "Test setup/environment"},
     {"group_id": "RPG-21", "title": "CM + TLS EOF", "category": "YB known issue (GHI)",
-     "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/31563", "ghi_state": "open"}
+     "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/31563", "ghi_state": "open"},
+    {"group_id": "RPG-22", "title": "embed_params network canary", "category": "upstream canary"},
+    {"group_id": "RPG-23", "title": "CM duplicate Parse overwrites", "category": "by design",
+     "ghi_link": "https://github.com/yugabyte/yugabyte-db/issues/30543", "ghi_state": "open"}
   ],
   "tests": [
     {"test_id": "spec/pg/connection_spec.rb::YSQL::Connection waits for notify", "group_id": "RPG-01", "flaky": "yes"},
