@@ -38,6 +38,12 @@ module YbExternalServer
     end
   end
 
+  # 1.7.1 specs take the CA path from the server (c24c9dc); run-app.sh writes
+  # it here, relative to the ruby-pg checkout rspec runs in.
+  def ca_file
+    File.expand_path('tmp_test_specs/data/ruby-pg-ca-cert')
+  end
+
   def teardown; end
 end
 

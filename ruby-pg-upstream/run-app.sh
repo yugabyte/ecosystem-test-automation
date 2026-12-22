@@ -164,6 +164,9 @@ ln -s /tmp/.yb.127.0.0.1:5433 "$SOCKET_LINK"
 export RSPEC_UNIX_SOCKET="$SOCKET_LINK"
 export PGHOST=127.0.0.1 PGPORT=5433 PGUSER=yugabyte RUBY_PG_TEST_DIR="$OUT/tmp"
 export RSPEC_EXAMPLES_OUT="$OUT/examples.jsonl" RSPEC_SKIP_IDS="$SKIPS"
+# Loading the driver pulls in YB's bundled libssl, whose default CA file does
+# not exist, so HTTPS from the specs (Net::HTTP) fails certificate checks.
+[ -f /etc/pki/tls/cert.pem ] && export SSL_CERT_FILE=/etc/pki/tls/cert.pem
 RSPEC=(bundle exec rspec --require "$STAGE_DIR/yb_external_server.rb" -I lib)
 set +e
 # Not through tee: when rspec dies, its tcp_gate_switcher_process.rb child
