@@ -68,6 +68,27 @@ fi
 git log --oneline -1
 
 export PATH="$PATH:/var/lib/jenkins/bin"
+# On Ruby 3.0 (the Jenkins agents' system Ruby) 43 specs fail on the
+# interpreter, not the driver: its mkmf builds the extension without
+# PQenterPipelineMode, and the specs' Fiber scheduler helper recurses in
+# Fiber.set_scheduler(nil). Below 3.1 the stage builds the Ruby the
+# driver-upgrade-agent workbook baseline ran on, once per
+# RUBY_PG_UPSTREAM_RUBY_DIR (not relocatable: it stays where it was built).
+if ! ruby -e 'exit(Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.1"))' 2> /dev/null; then
+    export RUBY_VERSION_PIN=3.2.8
+    RUBY_PREFIX="${RUBY_PG_UPSTREAM_RUBY_DIR:-$WORKSPACE/ruby-pg-upstream-ruby}/ruby-$RUBY_VERSION_PIN"
+    if [ ! -f "$RUBY_PREFIX/.complete" ]; then
+        echo "Building Ruby $RUBY_VERSION_PIN into $RUBY_PREFIX"
+        rm -rf "$RUBY_PREFIX"
+        mkdir -p "$(dirname "$RUBY_PREFIX")"
+        "$STAGE_DIR/build-ruby.sh" "$RUBY_PREFIX" > "$OUT/ruby-build.log" 2>&1 \
+            || setup_failed "ruby_build" "$(tail -60 "$OUT/ruby-build.log")"
+        touch "$RUBY_PREFIX/.complete"
+    fi
+    export PATH="$RUBY_PREFIX/bin:$PATH"
+    # Set for the system Ruby, they would point this one at its gems.
+    unset GEM_HOME GEM_PATH
+fi
 echo "ruby: $(ruby -v)"
 # rdoc needs psych >= 4. psych 5 no longer embeds libyaml and fails to build
 # without yaml.h, which the Jenkins agents lack; psych 4 embeds it when the
