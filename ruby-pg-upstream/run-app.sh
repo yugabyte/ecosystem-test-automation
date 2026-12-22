@@ -77,6 +77,12 @@ if ! (cd "$OUT/tmp" && ruby -rmkmf -e 'exit(find_header("yaml.h") ? 0 : 1)') > /
     echo 'gem "psych", "~> 4.0"' >> Gemfile
 fi
 command -v bundle > /dev/null || gem install bundler
+# Gems go to a workspace dir bundler owns. Without it, where the system gem
+# dir is not writable (the Jenkins agents' RHEL ruby 3.0), bundler 2.2 builds
+# each gem in /tmp and sudo-copies it into the system dir, but not where RHEL's
+# rubygems looks for native extensions, so `bundle exec` then ignores every
+# native gem ("extensions are not built").
+bundle config set --local path "$WORKSPACE/ruby-pg-upstream-gems" > /dev/null
 # `bundle check` first: an install with every gem present still contacts rubygems.org.
 bundle check > "$OUT/bundle.log" 2>&1 || bundle install --jobs 4 > "$OUT/bundle.log" 2>&1 \
     || setup_failed "bundle_install" "$(tail -40 "$OUT/bundle.log")"
