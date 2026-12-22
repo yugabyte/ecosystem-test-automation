@@ -16,6 +16,8 @@ set -e
 # NPGSQL_BRANCH: the fork branch to test (default 9.0.2.x, the branch every
 # NpgsqlYugabyteDB 9.0.x release came from). NPGSQL_REPO: owner/name of the
 # GitHub repository to clone it from (default yugabyte/npgsql), or a git URL.
+# NPGSQL_TEST_TFM: the framework to test on (default the lowest one the tests
+# target that the checkout's SDK builds).
 #
 # A test whose test host crashes or hangs fails, and the rest run in a new test
 # host (utils/dotnet_resume.py). A failed test on retry_list.tsv is rerun
@@ -26,7 +28,6 @@ DIR="npgsql"
 REPO="${NPGSQL_REPO:-yugabyte/npgsql}"
 [[ "$REPO" == */*/* || "$REPO" == *:* ]] || REPO="https://github.com/$REPO.git"
 BRANCH="${NPGSQL_BRANCH:-9.0.2.x}"
-TFM="${NPGSQL_TEST_TFM:-net8.0}"
 STAGE_DIR="$(cd "$(dirname "$0")" && pwd)"
 UTILS="$WORKSPACE/integrations/utils"
 OUT="$WORKSPACE/artifacts/npgsql"
@@ -71,7 +72,14 @@ cd "$DIR"
 git log --oneline -1
 cd "$STAGE_DIR"
 
-source "$UTILS/dotnet_setup.sh" "$DIR" "${TFM#net}" > "$OUT/dotnet-setup.log" 2>&1 \
+source "$UTILS/dotnet_setup.sh" "$DIR" > "$OUT/dotnet-setup.log" 2>&1 \
+    || setup_failed "dotnet_setup" "$(tail -n 40 "$OUT/dotnet-setup.log")"
+# Each Npgsql major drops older frameworks (11 targets net10.0 and up), so a
+# fixed default breaks the build of the next one.
+TFM="${NPGSQL_TEST_TFM:-$(python3 "$UTILS/dotnet_tfm.py" "$DIR/test/Npgsql.Tests" 2>> "$OUT/dotnet-setup.log")}" \
+    || setup_failed "dotnet_tfm" "$(tail -n 40 "$OUT/dotnet-setup.log")"
+# 8.0: the driver-examples app targets net8.0.
+dotnet_setup "$DIR" "${TFM#net}" 8.0 >> "$OUT/dotnet-setup.log" 2>&1 \
     || setup_failed "dotnet_setup" "$(tail -n 40 "$OUT/dotnet-setup.log")"
 cat "$OUT/dotnet-setup.log"
 

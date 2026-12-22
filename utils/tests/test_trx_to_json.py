@@ -1,5 +1,6 @@
-"""Tests for utils/trx_to_json.py, utils/dotnet_resume.py's where-expressions
-and utils/upstream_skiplist.py's nunit path. Run from the repo root:
+"""Tests for utils/trx_to_json.py, utils/dotnet_resume.py's where-expressions,
+utils/upstream_skiplist.py's nunit path and utils/dotnet_tfm.py. Run from the
+repo root:
 
     python3 -m pytest utils/tests
 
@@ -21,6 +22,7 @@ DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "nunit")
 UTILS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, UTILS)
 import dotnet_resume  # noqa: E402
+import dotnet_tfm  # noqa: E402
 import trx_to_json as tj  # noqa: E402
 import upstream_skiplist as us  # noqa: E402
 
@@ -144,3 +146,23 @@ def test_skiplist_nunit(tmp_path):
     assert us.load(write(tmp_path, "m.tsv", us.generate("npgsql-smart", wb))) == []
     assert [r["test_id"] for r in us.load_retry(write(tmp_path, "mr.tsv", us.retry_list("npgsql-smart", wb)))] == [
         "YBNpgsql.Tests.YBFallBackTopologyExtended.checkNodeDownPrimary"]
+
+
+@pytest.mark.parametrize("tfms,sdk,want", [
+    (["net8.0", "net9.0"], 9, "net8.0"),       # Npgsql 9.0.2.x, global.json SDK 9.0.102
+    (["net11.0", "net10.0"], 11, "net10.0"),   # Npgsql 11.0.0, SDK 11.0.100
+    (["net10.0"], 10, "net10.0"),
+    (["net10.0"], 9, None),
+    (["netstandard2.0", "$(Tfm)"], 10, None)])
+def test_dotnet_tfm_pick(tfms, sdk, want):
+    assert dotnet_tfm.pick(tfms, sdk) == want
+
+
+def test_dotnet_tfm_declared(tmp_path):
+    proj = tmp_path / "test" / "P"
+    proj.mkdir(parents=True)
+    (tmp_path / "test" / "Directory.Build.props").write_text(
+        "<Project><PropertyGroup><TargetFrameworks>net11.0;net10.0</TargetFrameworks></PropertyGroup></Project>")
+    assert dotnet_tfm.declared(str(proj)) == ["net11.0", "net10.0"]
+    (proj / "P.csproj").write_text("<Project><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>")
+    assert dotnet_tfm.declared(str(proj)) == ["net10.0"]

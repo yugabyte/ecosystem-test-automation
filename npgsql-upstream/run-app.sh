@@ -6,7 +6,8 @@ set -e
 # single-node YugabyteDB the stage starts and configures like upstream CI's
 # PostgreSQL: test/Npgsql.Tests (without the fork's own YB* smart-driver tests,
 # which the npgsql stage runs), test/Npgsql.DependencyInjection.Tests and
-# test/Npgsql.PluginTests, net8.0. Each test is one report row named by the
+# test/Npgsql.PluginTests, on the lowest framework the tests target that the
+# checkout's SDK builds (NPGSQL_TEST_TFM overrides it). Each test is one report row named by the
 # driver-upgrade-agent baseline workbook's test_id, its NUnit full name
 # (utils/trx_to_json.py).
 #
@@ -30,8 +31,6 @@ DIR="npgsql"
 REPO="${NPGSQL_REPO:-yugabyte/npgsql}"
 [[ "$REPO" == */*/* || "$REPO" == *:* ]] || REPO="https://github.com/$REPO.git"
 BRANCH="${NPGSQL_BRANCH:-9.0.2.x}"
-# Upstream CI tests net8.0; the fork's tests also target net9.0.
-TFM="${NPGSQL_TEST_TFM:-net8.0}"
 STAGE_DIR="$(cd "$(dirname "$0")" && pwd)"
 UTILS="$WORKSPACE/integrations/utils"
 OUT="$WORKSPACE/artifacts/npgsql-upstream"
@@ -79,7 +78,13 @@ fi
 # this line, which must stay the only `git log --oneline -1`.
 git log --oneline -1
 
-source "$UTILS/dotnet_setup.sh" . "${TFM#net}" > "$OUT/dotnet-setup.log" 2>&1 \
+source "$UTILS/dotnet_setup.sh" . > "$OUT/dotnet-setup.log" 2>&1 \
+    || setup_failed "dotnet_setup" "$(tail -n 40 "$OUT/dotnet-setup.log")"
+# Each Npgsql major drops older frameworks (11 targets net10.0 and up), so a
+# fixed default breaks the build of the next one.
+TFM="${NPGSQL_TEST_TFM:-$(python3 "$UTILS/dotnet_tfm.py" test/Npgsql.Tests 2>> "$OUT/dotnet-setup.log")}" \
+    || setup_failed "dotnet_tfm" "$(tail -n 40 "$OUT/dotnet-setup.log")"
+dotnet_setup . "${TFM#net}" >> "$OUT/dotnet-setup.log" 2>&1 \
     || setup_failed "dotnet_setup" "$(tail -n 40 "$OUT/dotnet-setup.log")"
 cat "$OUT/dotnet-setup.log"
 
@@ -213,7 +218,9 @@ export TMP="$YB_TMP/.yb.$YB_HOST:5433"
 # (SecurityTests' VerifyFull cases check it).
 TEST_HOST="$YB_HOST"
 [ "$YB_HOST" == "127.0.0.1" ] && TEST_HOST=localhost
-export NPGSQL_TEST_DB="Host=$TEST_HOST;Port=5433;Username=npgsql_tests;Password=npgsql_tests;Database=npgsql_tests;Timeout=0;Command Timeout=0;SSL Mode=Disable;Multiplexing=False"
+# No Multiplexing=False, unlike TestUtil.DefaultConnectionString: false is the
+# default, and Npgsql 11 rejects the keyword.
+export NPGSQL_TEST_DB="Host=$TEST_HOST;Port=5433;Username=npgsql_tests;Password=npgsql_tests;Database=npgsql_tests;Timeout=0;Command Timeout=0;SSL Mode=Disable"
 
 SUITE_ARGS=()
 set +e
@@ -272,6 +279,12 @@ print("SUMMARY: %d tests, %d passed (%d flaky), %d failed (%d skip-listed), %d c
     len(rows), c["PASSED"], sum(1 for x in m if x.get("flaky")), c["FAILED"],
     sum(1 for r in rows if r["result"] == "FAILED" and r["metadata"].get("skip_listed")),
     sum(1 for x in m if x.get("crashed"))))
+failed = [r["test_name"] + (" (skip-listed)" if r["metadata"].get("skip_listed") else "")
+          for r in rows if r["result"] == "FAILED"]
+for name in failed[:50]:
+    print("FAILED: " + name)
+if len(failed) > 50:
+    print("... and %d more failed tests" % (len(failed) - 50))
 PY
 echo "TEST REPORT -------------------------"
 echo "Full report: $(readlink -f "$REPORT_FILE")"
