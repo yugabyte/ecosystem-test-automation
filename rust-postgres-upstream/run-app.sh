@@ -1,4 +1,5 @@
 #!/bin/bash
+rm -f "$WORKSPACE"/artifacts/test_report_*.json  # driver-upgrade-agent
 set -e
 
 # Runs the upstream test suite of the rust-postgres fork (github.com/yugabyte/rust-postgres)
@@ -57,6 +58,11 @@ else
     cd "$DIR"
 fi
 git log --oneline -1
+# --- driver-upgrade-agent: test yugabyte/rust-postgres@6f638e41ceb0cac95d18466338c42e1e121b6f5c, not the branch.
+git fetch --quiet "https://github.com/yugabyte/rust-postgres.git" 6f638e41ceb0cac95d18466338c42e1e121b6f5c
+git checkout --quiet --detach 6f638e41ceb0cac95d18466338c42e1e121b6f5c
+git log --oneline -1
+# --- end driver-upgrade-agent
 
 # Upstream CI configures its server with docker/sql_setup.sh (certificate, key,
 # postgresql.conf, pg_hba.conf, then SQL through psql). Run it with a psql that
