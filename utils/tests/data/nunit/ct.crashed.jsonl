@@ -1,0 +1,2 @@
+{"name": "CT.B.B1", "reason": "crashed the test host", "log": "ct.4.log"}
+{"name": "CT.C.C1", "reason": "hung (killed after 20s)", "log": "ct.7.log"}
