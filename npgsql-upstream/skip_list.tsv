@@ -49,11 +49,6 @@ YBNpgsql.Tests.CommandTests(Multiplexing).Cursor_statement	always	NPG-04: Scroll
 YBNpgsql.Tests.CommandTests(NonMultiplexing).Cancel_while_reading_from_long_running_query	always	NPG-12: Query results are buffered, not streamed (ysql_output_buffer_size)		
 YBNpgsql.Tests.CommandTests(NonMultiplexing).Cursor_move_RecordsAffected	always	NPG-04: Scrollable cursors: FETCH BACKWARD and MOVE are not supported (https://github.com/yugabyte/yugabyte-db/issues/6514)		
 YBNpgsql.Tests.CommandTests(NonMultiplexing).Cursor_statement	always	NPG-04: Scrollable cursors: FETCH BACKWARD and MOVE are not supported (https://github.com/yugabyte/yugabyte-db/issues/6514)		
-YBNpgsql.Tests.ConnectionTests(Multiplexing).ConnectionString_Host("127.0.0.1")	always	NPG-01: Fork tests expect upstream's namespaces and default port		
-YBNpgsql.Tests.ConnectionTests(Multiplexing).ConnectionString_Host("127.0.0.1,127.0.0.1:5432,::1,[::1],[::1]:5432,localhost,localhost:5432")	always	NPG-01: Fork tests expect upstream's namespaces and default port		
-YBNpgsql.Tests.ConnectionTests(Multiplexing).ConnectionString_Host("::1")	always	NPG-01: Fork tests expect upstream's namespaces and default port		
-YBNpgsql.Tests.ConnectionTests(Multiplexing).ConnectionString_Host("[::1]")	always	NPG-01: Fork tests expect upstream's namespaces and default port		
-YBNpgsql.Tests.ConnectionTests(Multiplexing).ConnectionString_Host("localhost")	always	NPG-01: Fork tests expect upstream's namespaces and default port		
 YBNpgsql.Tests.ConnectionTests(Multiplexing).Non_UTF8_Encoding	always	NPG-06: Databases support only UTF8 encoding		
 YBNpgsql.Tests.ConnectionTests(Multiplexing).PhysicalConnectionInitializer_async_with_break	cm	NPG-14: Connection Manager: the backend PID the client sees is not the backend's		
 YBNpgsql.Tests.ConnectionTests(Multiplexing).Unix_abstract_domain_socket	always	NPG-13: No abstract unix-domain socket		
@@ -63,11 +58,6 @@ YBNpgsql.Tests.ConnectionTests(NonMultiplexing).Break_connector_in_pool_without_
 YBNpgsql.Tests.ConnectionTests(NonMultiplexing).Break_while_open	cm	NPG-14: Connection Manager: the backend PID the client sees is not the backend's		
 YBNpgsql.Tests.ConnectionTests(NonMultiplexing).Broken_lifecycle(False)	cm	NPG-14: Connection Manager: the backend PID the client sees is not the backend's		
 YBNpgsql.Tests.ConnectionTests(NonMultiplexing).Broken_lifecycle(True)	cm	NPG-14: Connection Manager: the backend PID the client sees is not the backend's		
-YBNpgsql.Tests.ConnectionTests(NonMultiplexing).ConnectionString_Host("127.0.0.1")	always	NPG-01: Fork tests expect upstream's namespaces and default port		
-YBNpgsql.Tests.ConnectionTests(NonMultiplexing).ConnectionString_Host("127.0.0.1,127.0.0.1:5432,::1,[::1],[::1]:5432,localhost,localhost:5432")	always	NPG-01: Fork tests expect upstream's namespaces and default port		
-YBNpgsql.Tests.ConnectionTests(NonMultiplexing).ConnectionString_Host("::1")	always	NPG-01: Fork tests expect upstream's namespaces and default port		
-YBNpgsql.Tests.ConnectionTests(NonMultiplexing).ConnectionString_Host("[::1]")	always	NPG-01: Fork tests expect upstream's namespaces and default port		
-YBNpgsql.Tests.ConnectionTests(NonMultiplexing).ConnectionString_Host("localhost")	always	NPG-01: Fork tests expect upstream's namespaces and default port		
 YBNpgsql.Tests.ConnectionTests(NonMultiplexing).Non_UTF8_Encoding	always	NPG-06: Databases support only UTF8 encoding		
 YBNpgsql.Tests.ConnectionTests(NonMultiplexing).PhysicalConnectionInitializer_async_with_break	cm	NPG-14: Connection Manager: the backend PID the client sees is not the backend's		
 YBNpgsql.Tests.ConnectionTests(NonMultiplexing).PhysicalConnectionInitializer_sync_with_break	cm	NPG-14: Connection Manager: the backend PID the client sees is not the backend's		
@@ -83,7 +73,6 @@ YBNpgsql.Tests.CopyTests(NonMultiplexing).Binary_roundtrip(True)	always	NPG-07: 
 YBNpgsql.Tests.CopyTests(NonMultiplexing).Import_DBNull_then_other_object	always	NPG-07: Rows come back in a different order without ORDER BY		
 YBNpgsql.Tests.CopyTests(NonMultiplexing).Import_numeric	always	NPG-07: Rows come back in a different order without ORDER BY		
 YBNpgsql.Tests.CopyTests(NonMultiplexing).Issue2257	always	NPG-18: Throughput-bound tests exceed NUnit's 30 s timeout on YB		
-YBNpgsql.Tests.ExceptionTests.Basic	always	NPG-01: Fork tests expect upstream's namespaces and default port		
 YBNpgsql.Tests.LargeObjectTests.Test	always	NPG-05: Large objects are not supported (https://github.com/yugabyte/yugabyte-db/issues/25318)		
 YBNpgsql.Tests.NotificationTests.Notification	always	NPG-11: Self-notification arrives after the NOTIFY command completes (related: https://github.com/yugabyte/yugabyte-db/issues/31479)		
 YBNpgsql.Tests.NotificationTests.WaitAsync_breaks_connection	cm	NPG-14: Connection Manager: the backend PID the client sees is not the backend's		
@@ -228,8 +217,6 @@ YBNpgsql.Tests.Replication.TestDecodingReplicationTests.Truncate	always	NPG-10: 
 YBNpgsql.Tests.Replication.TestDecodingReplicationTests.Update_for_default_replica_identity	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.TestDecodingReplicationTests.Update_for_full_replica_identity	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.TestDecodingReplicationTests.Update_for_index_replica_identity	always	NPG-09: Logical replication features YB does not support (https://github.com/yugabyte/yugabyte-db/issues/19263)		
-YBNpgsql.Tests.SchemaTests(Async).DataTypes	always	NPG-01: Fork tests expect upstream's namespaces and default port		
-YBNpgsql.Tests.SchemaTests(Sync).DataTypes	always	NPG-01: Fork tests expect upstream's namespaces and default port		
 YBNpgsql.Tests.SecurityTests.ScramPlus	cm	NPG-15: Connection Manager: no SCRAM-SHA-256-PLUS (channel binding) (https://github.com/yugabyte/yugabyte-db/issues/28108)		
 YBNpgsql.Tests.SecurityTests.ScramPlus_channel_binding(Prefer)	cm	NPG-15: Connection Manager: no SCRAM-SHA-256-PLUS (channel binding) (https://github.com/yugabyte/yugabyte-db/issues/28108)		
 YBNpgsql.Tests.SecurityTests.ScramPlus_channel_binding(Require)	cm	NPG-15: Connection Manager: no SCRAM-SHA-256-PLUS (channel binding) (https://github.com/yugabyte/yugabyte-db/issues/28108)		

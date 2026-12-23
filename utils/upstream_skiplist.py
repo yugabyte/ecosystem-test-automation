@@ -74,9 +74,6 @@ RULES = {
     # fork's 9.0.2.x. NPG-07 (row order) and NPG-18 (timing) are skipped, not
     # retried: they fail alone as often as in the suite.
     "npgsql": {
-        # Test bugs in the fork, fixed on its fix-upstream-test-failures branch;
-        # drop this rule once that merges into 9.0.2.x.
-        "NPG-01": ("always", "group_id", None),
         **{g: ("always", "group_id", None) for g in (
             "NPG-02", "NPG-03", "NPG-04", "NPG-05", "NPG-06", "NPG-07", "NPG-08", "NPG-09", "NPG-10",
             "NPG-11", "NPG-12", "NPG-13", "NPG-17", "NPG-18")},
