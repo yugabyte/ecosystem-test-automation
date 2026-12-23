@@ -84,6 +84,8 @@ RULES = {
         **{g: ("cm", "group_id", None) for g in ("NPG-14", "NPG-15", "NPG-16")},
         # Read restart error seen once; rerun alone.
         "NPG-19": ("retry", "group_id", None),
+        # Command-timeout cancel acknowledged too late, once on Jenkins; rerun alone.
+        "NPG-20": ("retry", "group_id", None),
     },
     # npgsql-smart: the npgsql stage (the fork's YB* tests and the C# example).
     # Its other groups (NPG-SNN) are fixed in the stage, the fork or

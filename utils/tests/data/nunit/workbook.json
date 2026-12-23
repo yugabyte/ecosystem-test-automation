@@ -201,6 +201,14 @@
    "ghi_link": "",
    "ghi_state": "",
    "match_hints": "Failed to abort DDL transaction: Shutdown connection"
+  },
+  {
+   "group_id": "NPG-20",
+   "title": "Bug4305_not_Secure: command-timeout cancel not acknowledged in time (once)",
+   "category": "Flaky",
+   "ghi_link": "",
+   "ghi_state": "",
+   "match_hints": "Restart read required"
   }
  ],
  "tests": [
@@ -251,6 +259,14 @@
    "yb_result": "passed",
    "baseline_cm_off": "passed",
    "baseline_cm_on": "passed"
+  },
+  {
+   "test_id": "YBNpgsql.Tests.SecurityTests.Bug4305_not_Secure(False)",
+   "suite": "Npgsql.Tests",
+   "group_id": "NPG-20",
+   "yb_result": "passed",
+   "baseline_cm_off": "passed",
+   "baseline_cm_on": "flaky (passed; failed in verification run v1)"
   }
  ]
 }

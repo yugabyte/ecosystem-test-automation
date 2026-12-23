@@ -2,3 +2,4 @@
 # Do not edit by hand; change RULES or the workbook and regenerate.
 test_id	group_id	reason
 YBNpgsql.Tests.CopyTests(NonMultiplexing).Prepended_messages	NPG-19	NPG-19: Read restart error on a fresh connection's first statement (once)
+YBNpgsql.Tests.SecurityTests.Bug4305_not_Secure(False)	NPG-20	NPG-20: Bug4305_not_Secure: command-timeout cancel not acknowledged in time (once)
