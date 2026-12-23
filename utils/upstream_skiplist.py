@@ -34,7 +34,8 @@ import sys
 # (skip only with Connection Manager on) or `retry` (not skipped; see the
 # retry list above, which takes the group's match_hints). A group's tests are the
 # workbook rows where any of `columns` (one name or a tuple) names it; rows
-# absent from the tested branch (yb_result "absent") are left out. reason
+# absent from master (yb_result "absent") are left out unless they fail on the
+# upgrade branch (group_id_upgrade). reason
 # overrides the generated one.
 # rust-postgres: the stage tests the fork's master, so its columns are the
 # workbook's master results (group_id). RP-G05 is recorded only for the
@@ -57,6 +58,12 @@ RULES = {
         "RP-G04": ("always", "group_id", None),
         # With CM off the stage sets ysql_enable_scram_channel_binding instead.
         "RP-G05": ("cm", "group_id_upgrade", None),
+        # New in upstream 0.7.18/0.7.19, so recorded only for the upgrade branch.
+        # test::is_closed checks within ~1 ms of pg_terminate_backend(); YB's
+        # backend exits ~6 ms later.
+        "RP-G06": ("always", "group_id_upgrade", None),
+        # test::direct (sslnegotiation=direct) needs a PostgreSQL 17+ server.
+        "RP-G07": ("always", "group_id_upgrade", None),
     },
 }
 
@@ -94,7 +101,10 @@ def generate(driver, workbook):
         sys.exit("groups not in the workbook: %s" % ", ".join(missing))
     rows = []
     for t in workbook["tests"]:
-        if t.get("yb_result") == "absent":
+        # Absent from the fork's master and failing in no group on the upgrade
+        # branch: nothing to skip. A test new in the upgrade that fails there
+        # (group_id_upgrade) is kept, or the upgrade builds go red on it.
+        if t.get("yb_result") == "absent" and not t.get("group_id_upgrade"):
             continue
         for gid, (when, columns, why) in sorted(rules.items()):
             if when == "retry":
