@@ -1,8 +1,13 @@
 #!/bin/bash
 set -e
 
+STAGE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR="driver-examples"
 REPORT_FILE="$WORKSPACE/artifacts/test_report_ruby-pg_tests.json"
+# The ysql gem is built from this branch of the fork, not installed from rubygems.org.
+RUBY_PG_BRANCH="${RUBY_PG_BRANCH:-master}"
+RUBY_PG_REPO="${RUBY_PG_REPO:-https://github.com/yugabyte/ruby-pg.git}"
+GEM_SRC="$WORKSPACE/ruby-pg-gem-src"
 
 if [ -d "$DIR" ]; then
  echo "$DIR repository is already present"
@@ -39,8 +44,38 @@ echo "listing /var/lib/jenkins/bin: $(ls -l /var/lib/jenkins/bin)"
 echo "PATH: $PATH"
 echo "GEM_HOME: $GEM_HOME"
 export PATH=$PATH:/var/lib/jenkins/bin
-echo "Installing the ysql gem..."
-gem install yugabytedb-ysql -- --with-pg-config=$YBDB_PATH/postgres/bin/pg_config
+# ruby-pg 1.7 and later need Ruby >= 3.1 (gemspec required_ruby_version);
+# the Jenkins agents' system Ruby is 3.0. Below 3.1, use the Ruby that
+# ruby-pg-upstream/build-ruby.sh builds, from the same cache directory as the
+# upstream stage, so an agent builds it at most once per workspace.
+if ! ruby -e 'exit(Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.1"))' 2> /dev/null; then
+  export RUBY_VERSION_PIN=3.2.8
+  RUBY_PREFIX="${RUBY_PG_UPSTREAM_RUBY_DIR:-$WORKSPACE/ruby-pg-upstream-ruby}/ruby-$RUBY_VERSION_PIN"
+  if [ ! -f "$RUBY_PREFIX/.complete" ]; then
+    echo "Building Ruby $RUBY_VERSION_PIN into $RUBY_PREFIX"
+    rm -rf "$RUBY_PREFIX"
+    mkdir -p "$(dirname "$RUBY_PREFIX")" "$WORKSPACE/artifacts"
+    if ! "$STAGE_DIR/../ruby-pg-upstream/build-ruby.sh" "$RUBY_PREFIX" > "$WORKSPACE/artifacts/ruby-pg-ruby-build.log" 2>&1; then
+      tail -60 "$WORKSPACE/artifacts/ruby-pg-ruby-build.log"
+      echo "Ruby $RUBY_VERSION_PIN build failed"
+      exit 1
+    fi
+    touch "$RUBY_PREFIX/.complete"
+  fi
+  export PATH="$RUBY_PREFIX/bin:$PATH"
+  # Set for the system Ruby, they would point this one at its gems.
+  unset GEM_HOME GEM_PATH
+  echo "ruby now: $(ruby -v)"
+fi
+echo "Building the ysql gem from ruby-pg branch $RUBY_PG_BRANCH..."
+rm -rf "$GEM_SRC"
+git clone --depth 1 --branch "$RUBY_PG_BRANCH" "$RUBY_PG_REPO" "$GEM_SRC"
+git -C "$GEM_SRC" log --oneline -1
+(cd "$GEM_SRC" && gem build yugabytedb-ysql.gemspec)
+# Any other installed version (the published one has the same number) would
+# be what `require 'ysql'` loads.
+gem uninstall -a -x -I yugabytedb-ysql || true
+gem install "$(ls "$GEM_SRC"/yugabytedb-ysql-*.gem)" -- --with-pg-config=$YBDB_PATH/postgres/bin/pg_config
 echo "Installing the concurrent gem..."
 gem install concurrent-ruby
 echo "Installing the pg gem..."

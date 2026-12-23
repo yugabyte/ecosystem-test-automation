@@ -13,17 +13,31 @@ the workbook changes, rather than editing it by hand:
     python3 utils/upstream_skiplist.py retry rust-postgres <workbook.json> \
         > rust-postgres-upstream/retry_list.tsv
 
+    python3 utils/upstream_skiplist.py generate ruby-pg <workbook.json> \
+        > ruby-pg-upstream/skip_list.tsv
+
+    python3 utils/upstream_skiplist.py retry ruby-pg <workbook.json> \
+        > ruby-pg-upstream/retry_list.tsv
+
     python3 utils/upstream_skiplist.py active <skip_list.tsv> --cm true
 
 The list is tab-separated: test_id, when, reason, crate, test_path. `when` is
 `always`, or `cm` for an entry that applies only with Connection Manager on.
-crate and test_path are the libtest package and name (empty for rspec).
+crate and test_path are the libtest package and name (empty for rspec, whose
+stage excludes examples by test_id: `<spec file>::<full description>`).
 
-The retry list is tab-separated: group_id, reason, hint, one row per
-match_hints entry of a group whose `when` is `retry`. Its tests are not
-skipped; a failure whose error matches a hint is rerun alone, up to twice
-(the stage's run-app.sh), and passes as flaky if a rerun passes
-(utils/libtest_to_json.py).
+The retry list's tests are not skipped; a failure on it is rerun alone, up to
+twice (the stage's run-app.sh or retry.py), and passes as flaky if a rerun
+passes (utils/libtest_to_json.py, utils/rspec_to_json.py). Its rows depend on
+the driver's ID_STYLE:
+- libtest: group_id, reason, hint; one row per match_hints entry of a retry
+  group, and a failure is retried when its error matches a hint (RP-G01 can
+  hit any test that follows one using temp objects).
+- rspec: test_id, group_id, reason; one row per test of a retry group, and a
+  failure is retried when it is one of them. The groups' match_hints describe
+  the failures of the workbook's first, flag-off run (e.g. "LISTEN/NOTIFY is
+  disabled"), not the timing failures that remain, so they cannot select them.
+The header row names the columns; load_retry reads either.
 """
 import argparse
 import json
@@ -39,7 +53,60 @@ import sys
 # rust-postgres: the stage tests the fork's master, so its columns are the
 # workbook's master results (group_id). RP-G05 is recorded only for the
 # upgrade branch, where the expired certificate (RP-G09) no longer hides it.
+# ruby-pg: the stage tests the fork's master (the workbook's group_id column).
+# A group may have several rules, each with a row filter `where` (column ->
+# value, case-insensitive): RPG-01's rows marked flaky are retried, the two
+# that failed in every run are skipped. RPG-06 (':' in YSQL's socket
+# directory) passes with CM off, as run-app.sh gives the specs a link without
+# ':'; with CM on there is no Unix socket on 5433. RPG-09..RPG-14 are fork bugs a driver
+# change fixes, so they are not listed and fail the stage until it lands.
+# Every skipped ruby-pg group cites its evidence (EVIDENCE below); the ones
+# that are not DB-side have their reason here instead of a GHI.
 RULES = {
+    "ruby-pg": {
+        "RPG-01": [("always", "group_id", None, {"flaky": "no"}),
+                   ("retry", "group_id", None, {"flaky": "yes"})],
+        "RPG-03": ("always", "group_id", None),
+        "RPG-04": ("always", "group_id", None),
+        "RPG-05": ("always", "group_id",
+                   "RPG-05: Spec in ruby-pg 1.5.6 assumes its own connection is the only pg_stat_activity"
+                   " row with its usename and application_name; upstream relaxed it in 1.5.7 (acb7fae)."
+                   " The YB ASH worker labels itself the way PG background and parallel workers can."),
+        "RPG-06": ("cm", "group_id",
+                   "RPG-06: With Connection Manager on, the spec's Unix-socket connection to port 5433"
+                   " is refused: Connection Manager serves 5433 over TCP. With it off the stage's socket"
+                   " link without ':' makes the spec pass."),
+        # No primary key, so YB's row order is random per run: retries fail
+        # about 1 in 8 (2026-12-21), so it is skipped.
+        "RPG-07": ("always", "group_id", None),
+        # Crashes the Ruby process (YB libpq); rspec_resume.py survives it when
+        # skip-listed tests run.
+        "RPG-08": ("always", "group_id", None),
+        # Only the :ipv6 specs (expected "fail (RPG-15)"); the group's other
+        # loopback specs pass with the stage's server on 127.0.0.1.
+        "RPG-15": ("always", "group_id",
+                   "RPG-15: Jenkins agents resolve localhost to ::1 and 127.0.0.1, so spec/helpers.rb runs the"
+                   " :ipv6 specs; the stage's server listens on 127.0.0.1 only, so ::1 is refused. Not DB-side.",
+                   {"expected": "fail (RPG-15)"}),
+        "RPG-16": ("always", "group_id",
+                   "RPG-16: Spec needs a second initdb'd server (read-only, or one it stops); the external-server"
+                   " harness provides one. YB behaves like PG for target_session_attrs."),
+        "RPG-18": ("always", "group_id",
+                   "RPG-18: Client-side bug in ruby-pg 1.5.6 class-level escape after set_client_encoding;"
+                   " fails on vanilla PG with vanilla libpq; fixed upstream after 1.5.6."),
+        "RPG-19": ("always", "group_id",
+                   "RPG-19: Timeouts in ruby-pg 1.5.6's TcpGateScheduler test helper; same on vanilla PG;"
+                   " fixed upstream (ba6da79/c79eb6f, 1.7.1)."),
+        "RPG-20": ("retry", "group_id", None),
+        "RPG-21": ("cm", "group_id", None),
+        "RPG-22": ("always", "group_id",
+                   "network canary: compares against postgres master's latest commit; not a driver or DB test"),
+        "RPG-23": ("cm", "group_id",
+                   "by-design CM difference: duplicate Parse overwrites instead of 42P05 (GHI #30543)"),
+        "RPG-24": ("always", "group_id",
+                   "RPG-24: spec/helpers.rb connects as $USER, the superuser of the server it would initdb;"
+                   " the stage's YB has no role for the agents' user ('jenkins'). Not DB-side."),
+    },
     "rust-postgres": {
         # Order-dependent: which test hits it changes with the tests before it
         # (any of ~66 tests that create temp objects), so it is retried alone
@@ -60,17 +127,70 @@ RULES = {
     },
 }
 
+# How a driver's tests are named and retried: libtest (crate and test path,
+# retried by error hint) or rspec (test_id only, retried by test_id).
+ID_STYLE = {"rust-postgres": "libtest", "ruby-pg": "rspec"}
+
+# Drivers whose skip entries must show why the test cannot pass on YB: a GHI
+# (not one that is only related), the docs that describe the behaviour, an
+# explicit not-DB-side reason in RULES, or an issue still to file (ghi_state
+# "needs ticket"). Their generated reasons cite the docs link when there is
+# no GHI. rust-postgres's list predates the rule.
+EVIDENCE = {"ruby-pg"}
+
 COLUMNS = ("test_id", "when", "reason", "crate", "test_path")
 RETRY_COLUMNS = ("group_id", "reason", "hint")
+RSPEC_RETRY_COLUMNS = ("test_id", "group_id", "reason")
 
 
-def reason(group):
+def rules(driver):
+    """(group_id, when, columns, reason, where) per rule, by group_id."""
+    out = []
+    for gid, value in sorted(RULES[driver].items()):
+        for rule in (value if isinstance(value, list) else [value]):
+            when, columns, why = rule[:3]
+            where = rule[3] if len(rule) > 3 else {}
+            out.append((gid, when, (columns,) if isinstance(columns, str) else columns, why, where))
+    return out
+
+
+def selects(t, gid, columns, where):
+    """Whether workbook row t is one of the rule's tests."""
+    return (any(names(t.get(c), gid) for c in columns)
+            and all(str(t.get(k) or "").strip().lower() == v.lower() for k, v in where.items()))
+
+
+def docs_url(group):
+    """The docs link's URL, without the quote the workbook keeps after it."""
+    return ((group.get("docs_link") or "").split() or [""])[0]
+
+
+def evidence(group, why):
+    """What a skipped group cites, or None (EVIDENCE)."""
+    link = (group.get("ghi_link") or "").strip()
+    if why:
+        return "reason"
+    if link and "related" not in (group.get("ghi_state") or ""):
+        return "ghi"
+    if docs_url(group):
+        return "docs"
+    if "needs ticket" in (group.get("ghi_state") or ""):
+        return "needs ticket"
+    return None
+
+
+def reason(group, cite_docs=False):
     gid = group["group_id"]
     link = (group.get("ghi_link") or "").strip()
     related = "related" in (group.get("ghi_state") or "")
-    if group.get("category") == "New YB bug" and (related or not link):
+    if cite_docs and docs_url(group) and (related or not link):
+        return "%s: %s (docs: %s%s)" % (gid, group["title"], docs_url(group),
+                                        "; related: %s" % link if link else "")
+    if (group.get("category") or "").startswith("New YB bug") and (related or not link):
         # The workbook's issue (if any) is only related; ours is not filed yet.
         return "%s, YB issue pending: %s%s" % (gid, group["title"], " (related: %s)" % link if link else "")
+    if related and link:
+        return "%s: %s (related: %s)" % (gid, group["title"], link)
     return "%s: %s%s" % (gid, group["title"], " (%s)" % link if link else "")
 
 
@@ -86,27 +206,36 @@ def names(value, gid):
     return isinstance(value, str) and re.search(r"(?<![\w-])%s(?!\d)" % re.escape(gid), value) is not None
 
 
-def generate(driver, workbook):
-    rules = RULES[driver]
+def workbook_groups(driver, workbook):
     groups = {g["group_id"]: g for g in workbook.get("failure_groups") or workbook.get("groups")}
-    missing = sorted(set(rules) - set(groups))
+    missing = sorted(set(RULES[driver]) - set(groups))
     if missing:
         sys.exit("groups not in the workbook: %s" % ", ".join(missing))
+    return groups
+
+
+def generate(driver, workbook):
+    groups = workbook_groups(driver, workbook)
+    cite = driver in EVIDENCE
+    if cite:
+        bare = sorted({gid for gid, when, _, why, _ in rules(driver)
+                       if when != "retry" and not evidence(groups[gid], why)})
+        if bare:
+            sys.exit("skipped without a GHI, docs link or reason: %s" % ", ".join(bare))
     rows = []
     for t in workbook["tests"]:
         if t.get("yb_result") == "absent":
             continue
-        for gid, (when, columns, why) in sorted(rules.items()):
-            if when == "retry":
-                continue
-            if isinstance(columns, str):
-                columns = (columns,)
-            if any(names(t.get(c), gid) for c in columns):
-                rows.append((t["test_id"], when, why or reason(groups[gid]),
+        for gid, when, columns, why, where in rules(driver):
+            if when != "retry" and selects(t, gid, columns, where):
+                rows.append((t["test_id"], when, why or reason(groups[gid], cite),
                              t.get("crate", ""), t.get("test_path", "")))
                 break
+    if any("\t" in r[0] or "\n" in r[0] for r in rows):
+        sys.exit("a test_id has a tab or newline")
     # libtest --skip is matched against the name in every binary of the run, so
-    # a skipped name must not also belong to a test that is not skipped.
+    # a skipped name must not also belong to a test that is not skipped. rspec
+    # excludes by test_id, which names one test.
     skipped = {(r[3], r[4]) for r in rows}
     clash = sorted({t["test_id"] for t in workbook["tests"]
                     if t.get("test_path") and (t.get("crate"), t["test_path"]) not in skipped
@@ -122,12 +251,14 @@ def generate(driver, workbook):
 
 
 def retry_list(driver, workbook):
+    if ID_STYLE.get(driver) == "rspec":
+        return rspec_retry_list(driver, workbook)
     groups = {g["group_id"]: g for g in workbook.get("failure_groups") or workbook.get("groups")}
     out = [f"# Generated by utils/upstream_skiplist.py from the {driver} baseline workbook's match_hints"
            f" ({provenance(workbook)}).",
            "# Do not edit by hand; change RULES or the workbook and regenerate.",
            "\t".join(RETRY_COLUMNS)]
-    for gid, (when, _, why) in sorted(RULES[driver].items()):
+    for gid, when, _, why, _ in rules(driver):
         if when != "retry":
             continue
         if gid not in groups:
@@ -136,6 +267,30 @@ def retry_list(driver, workbook):
         if not hints:
             sys.exit("%s has no match_hints to retry on" % gid)
         out += ["\t".join((gid, why or reason(groups[gid]), h)) for h in hints]
+    return "\n".join(out) + "\n"
+
+
+def rspec_retry_list(driver, workbook):
+    groups = workbook_groups(driver, workbook)
+    rows = []
+    for t in workbook["tests"]:
+        if t.get("yb_result") == "absent":
+            continue
+        matched = [(gid, when, why) for gid, when, columns, why, where in rules(driver)
+                   if selects(t, gid, columns, where)]
+        # A skipped test is not run, so it is not retried either.
+        if any(when != "retry" for _, when, _ in matched):
+            continue
+        for gid, _, why in matched[:1]:
+            rows.append((t["test_id"], gid, why or reason(groups[gid], driver in EVIDENCE)))
+    for gid, when, *_ in rules(driver):
+        if when == "retry" and not any(r[1] == gid for r in rows):
+            sys.exit("%s has no tests to retry" % gid)
+    out = [f"# Generated by utils/upstream_skiplist.py from the {driver} baseline workbook's retry groups"
+           f" ({provenance(workbook)}).",
+           "# Do not edit by hand; change RULES or the workbook and regenerate.",
+           "\t".join(RSPEC_RETRY_COLUMNS)]
+    out += ["\t".join(r) for r in sorted(rows)]
     return "\n".join(out) + "\n"
 
 
@@ -173,22 +328,31 @@ def hint_match(hint, text):
     return False
 
 
-def retry_group(rows, text):
-    """The group of the first retry hint the error matches, or None."""
+def retry_group(rows, text, test_id=None):
+    """The group of the first retry row that takes this failure, or None: a
+    hint the error matches, or (rspec) the test's own test_id."""
     for r in rows:
-        if hint_match(r["hint"], text):
+        if r.get("hint") and hint_match(r["hint"], text):
+            return r["group_id"]
+        if r.get("test_id") and test_id is not None and r["test_id"] == test_id:
             return r["group_id"]
     return None
 
 
 def load_retry(path):
+    """The retry list's rows as dicts, with the columns its header names
+    (RETRY_COLUMNS if it has none)."""
     rows = []
+    columns = RETRY_COLUMNS
     with open(path) as f:
         for line in f:
             line = line.rstrip("\n")
-            if not line or line.startswith("#") or line.startswith("group_id\t"):
+            if not line or line.startswith("#"):
                 continue
-            rows.append(dict(zip(RETRY_COLUMNS, line.split("\t"))))
+            if line.startswith("group_id\t") or line.startswith("test_id\t"):
+                columns = tuple(line.split("\t"))
+                continue
+            rows.append(dict(zip(columns, line.split("\t"))))
     return rows
 
 
