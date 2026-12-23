@@ -16,6 +16,8 @@ set -e
 # NPGSQL_BRANCH: the fork branch to test (default 9.0.2.x, the branch every
 # NpgsqlYugabyteDB 9.0.x release came from). NPGSQL_REPO: owner/name of the
 # GitHub repository to clone it from (default yugabyte/npgsql), or a git URL.
+# DRIVER_EXAMPLES_BRANCH: the driver-examples branch the C# example comes from
+# (default main).
 # NPGSQL_TEST_TFM: the framework to test on (default the lowest one the tests
 # target that the checkout's SDK builds).
 #
@@ -148,13 +150,15 @@ example_failed() {
 }
 
 run_example() {
+    local branch="${DRIVER_EXAMPLES_BRANCH:-main}"
     if [ -d driver-examples ]; then
         echo "driver-examples repository is already present"
-        git -C driver-examples checkout -- . && git -C driver-examples checkout main && git -C driver-examples pull
+        git -C driver-examples fetch origin "$branch" && git -C driver-examples checkout -f -B "$branch" "origin/$branch"
     else
-        echo "Cloning the driver-examples repository"
-        git clone "${DRIVER_EXAMPLES_URL:-git@github.com:yugabyte/driver-examples.git}" driver-examples
-    fi || { example_failed "driver-examples could not be cloned or updated"; return 1; }
+        echo "Cloning the driver-examples repository, branch $branch"
+        git clone --branch "$branch" "${DRIVER_EXAMPLES_URL:-git@github.com:yugabyte/driver-examples.git}" driver-examples
+    fi || { example_failed "driver-examples branch $branch could not be cloned or updated"; return 1; }
+    git -C driver-examples log --oneline -1
     local app_dir="$STAGE_DIR/driver-examples/$EXAMPLE"
     local proj="$app_dir/MultithreadedTestApp/MultithreadedTestApp.csproj"
     sed -i -E "s#<PackageReference Include=\"NpgsqlYugabyteDB\"[^>]*/>#<ProjectReference Include=\"$STAGE_DIR/$DIR/src/Npgsql/Npgsql.csproj\" />#" "$proj"
