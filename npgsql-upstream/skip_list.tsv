@@ -35,6 +35,8 @@ YBNpgsql.PluginTests.NetTopologySuiteTests.PointXYZM	always	NPG-02: PostGIS is n
 YBNpgsql.PluginTests.NetTopologySuiteTests.Polygon	always	NPG-02: PostGIS is not available on YB (https://github.com/yugabyte/yugabyte-db/issues/7558)		
 YBNpgsql.PluginTests.NetTopologySuiteTests.Read_as_concrete_type	always	NPG-02: PostGIS is not available on YB (https://github.com/yugabyte/yugabyte-db/issues/7558)		
 YBNpgsql.PluginTests.NetTopologySuiteTests.Roundtrip_geometry_geography	always	NPG-02: PostGIS is not available on YB (https://github.com/yugabyte/yugabyte-db/issues/7558)		
+YBNpgsql.Tests.BatchTests(Default).Merge_RecordsAffected_and_Rows	always	NPG-03: MERGE is not supported (https://github.com/yugabyte/yugabyte-db/issues/19064)		
+YBNpgsql.Tests.BatchTests(Default).StatementType_Merge	always	NPG-03: MERGE is not supported (https://github.com/yugabyte/yugabyte-db/issues/19064)		
 YBNpgsql.Tests.BatchTests(Multiplexing,Default).Merge_RecordsAffected_and_Rows	always	NPG-03: MERGE is not supported (https://github.com/yugabyte/yugabyte-db/issues/19064)		
 YBNpgsql.Tests.BatchTests(Multiplexing,Default).StatementType_Merge	always	NPG-03: MERGE is not supported (https://github.com/yugabyte/yugabyte-db/issues/19064)		
 YBNpgsql.Tests.BatchTests(Multiplexing,SequentialAccess).Merge_RecordsAffected_and_Rows	always	NPG-03: MERGE is not supported (https://github.com/yugabyte/yugabyte-db/issues/19064)		
@@ -43,12 +45,16 @@ YBNpgsql.Tests.BatchTests(NonMultiplexing,Default).Merge_RecordsAffected_and_Row
 YBNpgsql.Tests.BatchTests(NonMultiplexing,Default).StatementType_Merge	always	NPG-03: MERGE is not supported (https://github.com/yugabyte/yugabyte-db/issues/19064)		
 YBNpgsql.Tests.BatchTests(NonMultiplexing,SequentialAccess).Merge_RecordsAffected_and_Rows	always	NPG-03: MERGE is not supported (https://github.com/yugabyte/yugabyte-db/issues/19064)		
 YBNpgsql.Tests.BatchTests(NonMultiplexing,SequentialAccess).StatementType_Merge	always	NPG-03: MERGE is not supported (https://github.com/yugabyte/yugabyte-db/issues/19064)		
+YBNpgsql.Tests.BatchTests(SequentialAccess).Merge_RecordsAffected_and_Rows	always	NPG-03: MERGE is not supported (https://github.com/yugabyte/yugabyte-db/issues/19064)		
+YBNpgsql.Tests.BatchTests(SequentialAccess).StatementType_Merge	always	NPG-03: MERGE is not supported (https://github.com/yugabyte/yugabyte-db/issues/19064)		
 YBNpgsql.Tests.BugTests.Bug3649	always	NPG-07: Rows come back in a different order without ORDER BY		
 YBNpgsql.Tests.CommandTests(Multiplexing).Cursor_move_RecordsAffected	always	NPG-04: Scrollable cursors: FETCH BACKWARD and MOVE are not supported (https://github.com/yugabyte/yugabyte-db/issues/6514)		
 YBNpgsql.Tests.CommandTests(Multiplexing).Cursor_statement	always	NPG-04: Scrollable cursors: FETCH BACKWARD and MOVE are not supported (https://github.com/yugabyte/yugabyte-db/issues/6514)		
 YBNpgsql.Tests.CommandTests(NonMultiplexing).Cancel_while_reading_from_long_running_query	always	NPG-12: Query results are buffered, not streamed (ysql_output_buffer_size)		
 YBNpgsql.Tests.CommandTests(NonMultiplexing).Cursor_move_RecordsAffected	always	NPG-04: Scrollable cursors: FETCH BACKWARD and MOVE are not supported (https://github.com/yugabyte/yugabyte-db/issues/6514)		
 YBNpgsql.Tests.CommandTests(NonMultiplexing).Cursor_statement	always	NPG-04: Scrollable cursors: FETCH BACKWARD and MOVE are not supported (https://github.com/yugabyte/yugabyte-db/issues/6514)		
+YBNpgsql.Tests.CommandTests.Cursor_move_RecordsAffected	always	NPG-04: Scrollable cursors: FETCH BACKWARD and MOVE are not supported (https://github.com/yugabyte/yugabyte-db/issues/6514)		
+YBNpgsql.Tests.CommandTests.Cursor_statement	always	NPG-04: Scrollable cursors: FETCH BACKWARD and MOVE are not supported (https://github.com/yugabyte/yugabyte-db/issues/6514)		
 YBNpgsql.Tests.ConnectionTests(Multiplexing).ConnectionString_Host("127.0.0.1")	always	NPG-01: Fork tests expect upstream's namespaces and default port		
 YBNpgsql.Tests.ConnectionTests(Multiplexing).ConnectionString_Host("127.0.0.1,127.0.0.1:5432,::1,[::1],[::1]:5432,localhost,localhost:5432")	always	NPG-01: Fork tests expect upstream's namespaces and default port		
 YBNpgsql.Tests.ConnectionTests(Multiplexing).ConnectionString_Host("::1")	always	NPG-01: Fork tests expect upstream's namespaces and default port		
@@ -73,6 +79,16 @@ YBNpgsql.Tests.ConnectionTests(NonMultiplexing).PhysicalConnectionInitializer_as
 YBNpgsql.Tests.ConnectionTests(NonMultiplexing).PhysicalConnectionInitializer_sync_with_break	cm	NPG-14: Connection Manager: the backend PID the client sees is not the backend's		
 YBNpgsql.Tests.ConnectionTests(NonMultiplexing).Unix_abstract_domain_socket	always	NPG-13: No abstract unix-domain socket		
 YBNpgsql.Tests.ConnectionTests(NonMultiplexing).Unix_domain_socket	cm	NPG-16: Connection Manager: unix-domain socket connections are not supported (https://github.com/yugabyte/yugabyte-db/issues/20048)		
+YBNpgsql.Tests.ConnectionTests.Break_connector_in_pool_with_keep_alive	cm	NPG-14: Connection Manager: the backend PID the client sees is not the backend's		
+YBNpgsql.Tests.ConnectionTests.Break_connector_in_pool_without_keep_alive	cm	NPG-14: Connection Manager: the backend PID the client sees is not the backend's		
+YBNpgsql.Tests.ConnectionTests.Break_while_open	cm	NPG-14: Connection Manager: the backend PID the client sees is not the backend's		
+YBNpgsql.Tests.ConnectionTests.Broken_lifecycle(False)	cm	NPG-14: Connection Manager: the backend PID the client sees is not the backend's		
+YBNpgsql.Tests.ConnectionTests.Broken_lifecycle(True)	cm	NPG-14: Connection Manager: the backend PID the client sees is not the backend's		
+YBNpgsql.Tests.ConnectionTests.Non_UTF8_Encoding	always	NPG-06: Databases support only UTF8 encoding		
+YBNpgsql.Tests.ConnectionTests.PhysicalConnectionInitializer_async_with_break	cm	NPG-14: Connection Manager: the backend PID the client sees is not the backend's		
+YBNpgsql.Tests.ConnectionTests.PhysicalConnectionInitializer_sync_with_break	cm	NPG-14: Connection Manager: the backend PID the client sees is not the backend's		
+YBNpgsql.Tests.ConnectionTests.Unix_abstract_domain_socket	always	NPG-13: No abstract unix-domain socket		
+YBNpgsql.Tests.ConnectionTests.Unix_domain_socket	cm	NPG-16: Connection Manager: unix-domain socket connections are not supported (https://github.com/yugabyte/yugabyte-db/issues/20048)		
 YBNpgsql.Tests.CopyTests(Multiplexing).Binary_roundtrip(False)	always	NPG-07: Rows come back in a different order without ORDER BY		
 YBNpgsql.Tests.CopyTests(Multiplexing).Binary_roundtrip(True)	always	NPG-07: Rows come back in a different order without ORDER BY		
 YBNpgsql.Tests.CopyTests(Multiplexing).Import_DBNull_then_other_object	always	NPG-07: Rows come back in a different order without ORDER BY		
@@ -83,16 +99,20 @@ YBNpgsql.Tests.CopyTests(NonMultiplexing).Binary_roundtrip(True)	always	NPG-07: 
 YBNpgsql.Tests.CopyTests(NonMultiplexing).Import_DBNull_then_other_object	always	NPG-07: Rows come back in a different order without ORDER BY		
 YBNpgsql.Tests.CopyTests(NonMultiplexing).Import_numeric	always	NPG-07: Rows come back in a different order without ORDER BY		
 YBNpgsql.Tests.CopyTests(NonMultiplexing).Issue2257	always	NPG-18: Throughput-bound tests exceed NUnit's 30 s timeout on YB		
-YBNpgsql.Tests.ExceptionTests.Basic	always	NPG-01: Fork tests expect upstream's namespaces and default port		
+YBNpgsql.Tests.CopyTests.Binary_roundtrip(True)	always	NPG-07: Rows come back in a different order without ORDER BY		
+YBNpgsql.Tests.CopyTests.Import_DBNull_then_other_object	always	NPG-07: Rows come back in a different order without ORDER BY		
+YBNpgsql.Tests.CopyTests.Import_numeric	always	NPG-07: Rows come back in a different order without ORDER BY		
 YBNpgsql.Tests.LargeObjectTests.Test	always	NPG-05: Large objects are not supported (https://github.com/yugabyte/yugabyte-db/issues/25318)		
 YBNpgsql.Tests.NotificationTests.Notification	always	NPG-11: Self-notification arrives after the NOTIFY command completes (related: https://github.com/yugabyte/yugabyte-db/issues/31479)		
 YBNpgsql.Tests.NotificationTests.WaitAsync_breaks_connection	cm	NPG-14: Connection Manager: the backend PID the client sees is not the backend's		
 YBNpgsql.Tests.NotificationTests.Wait_breaks_connection	cm	NPG-14: Connection Manager: the backend PID the client sees is not the backend's		
 YBNpgsql.Tests.PoolTests.OnePhysicalConnectionManyCommands	always	NPG-18: Throughput-bound tests exceed NUnit's 30 s timeout on YB		
+YBNpgsql.Tests.ReaderTests(Default).RecordsAffected	always	NPG-03: MERGE is not supported (https://github.com/yugabyte/yugabyte-db/issues/19064)		
 YBNpgsql.Tests.ReaderTests(Multiplexing,Default).RecordsAffected	always	NPG-03: MERGE is not supported (https://github.com/yugabyte/yugabyte-db/issues/19064)		
 YBNpgsql.Tests.ReaderTests(Multiplexing,SequentialAccess).RecordsAffected	always	NPG-03: MERGE is not supported (https://github.com/yugabyte/yugabyte-db/issues/19064)		
 YBNpgsql.Tests.ReaderTests(NonMultiplexing,Default).RecordsAffected	always	NPG-03: MERGE is not supported (https://github.com/yugabyte/yugabyte-db/issues/19064)		
 YBNpgsql.Tests.ReaderTests(NonMultiplexing,SequentialAccess).RecordsAffected	always	NPG-03: MERGE is not supported (https://github.com/yugabyte/yugabyte-db/issues/19064)		
+YBNpgsql.Tests.ReaderTests(SequentialAccess).RecordsAffected	always	NPG-03: MERGE is not supported (https://github.com/yugabyte/yugabyte-db/issues/19064)		
 YBNpgsql.Tests.Replication.CommonLogicalReplicationTests.CreateLogicalReplicationSlot(False,False)	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.CommonLogicalReplicationTests.CreateLogicalReplicationSlot(False,True)	always	NPG-09: Logical replication features YB does not support (https://github.com/yugabyte/yugabyte-db/issues/19263)		
 YBNpgsql.Tests.Replication.CommonLogicalReplicationTests.CreateLogicalReplicationSlot(True,False)	always	NPG-09: Logical replication features YB does not support (https://github.com/yugabyte/yugabyte-db/issues/19263)		
@@ -113,15 +133,20 @@ YBNpgsql.Tests.Replication.CommonReplicationTests<LogicalReplicationConnection>.
 YBNpgsql.Tests.Replication.CommonReplicationTests<LogicalReplicationConnection>.DropReplicationSlot_on_disposed_connection	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.CommonReplicationTests<LogicalReplicationConnection>.DropReplicationSlot_with_cancelled_token	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.CommonReplicationTests<LogicalReplicationConnection>.Replication_survives_pauses_longer_than_wal_sender_timeout	always	NPG-17: Logical replication: the stream started at IDENTIFY_SYSTEM's position delivers nothing (related: https://github.com/yugabyte/yugabyte-db/issues/41124)		
+YBNpgsql.Tests.Replication.CommonReplicationTests<LogicalReplicationConnection>.SendStatusUpdate_racing_replication_teardown_throws_InvalidOperationException	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
+YBNpgsql.Tests.Replication.CommonReplicationTests<LogicalReplicationConnection>.Synchronous_replication	always	J8399-3: Synchronous replication is not supported: YB logical replication is asynchronous only		
+YBNpgsql.Tests.Replication.CommonReplicationTests<LogicalReplicationConnection>.TimelineHistory	always	J8399-2: TimelineHistory is an [Explicit] test that also fails on a fresh PostgreSQL cluster		
 YBNpgsql.Tests.Replication.CommonReplicationTests<PhysicalReplicationConnection>.Bug3534	always	NPG-08: Physical replication is not supported		
 YBNpgsql.Tests.Replication.CommonReplicationTests<PhysicalReplicationConnection>.DropReplicationSlot_on_disposed_connection	always	NPG-08: Physical replication is not supported		
 YBNpgsql.Tests.Replication.CommonReplicationTests<PhysicalReplicationConnection>.DropReplicationSlot_with_cancelled_token	always	NPG-08: Physical replication is not supported		
 YBNpgsql.Tests.Replication.CommonReplicationTests<PhysicalReplicationConnection>.IdentifySystem	always	NPG-08: Physical replication is not supported		
 YBNpgsql.Tests.Replication.CommonReplicationTests<PhysicalReplicationConnection>.Replication_survives_pauses_longer_than_wal_sender_timeout	always	NPG-08: Physical replication is not supported		
+YBNpgsql.Tests.Replication.CommonReplicationTests<PhysicalReplicationConnection>.SendStatusUpdate_racing_replication_teardown_throws_InvalidOperationException	always	NPG-08: Physical replication is not supported		
 YBNpgsql.Tests.Replication.CommonReplicationTests<PhysicalReplicationConnection>.Show	always	NPG-08: Physical replication is not supported		
 YBNpgsql.Tests.Replication.CommonReplicationTests<PhysicalReplicationConnection>.TimelineHistory_on_disposed_connection	always	NPG-08: Physical replication is not supported		
 YBNpgsql.Tests.Replication.CommonReplicationTests<PhysicalReplicationConnection>.TimelineHistory_with_cancelled_token	always	NPG-08: Physical replication is not supported		
 YBNpgsql.Tests.Replication.CommonReplicationTests<PhysicalReplicationConnection>.TimelineHistory_with_non_existing_timeline	always	NPG-08: Physical replication is not supported		
+YBNpgsql.Tests.Replication.LogicalReplicationOptionTests.Publication_names_with_special_characters	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,BinaryReplicationDataMode,DefaultTransactionMode).CompositeType	always	NPG-09: Logical replication features YB does not support (https://github.com/yugabyte/yugabyte-db/issues/19263)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,BinaryReplicationDataMode,DefaultTransactionMode).Delete_for_default_replica_identity	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,BinaryReplicationDataMode,DefaultTransactionMode).Delete_for_full_replica_identity	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
@@ -138,6 +163,8 @@ YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,BinaryReplicationDataMode
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,BinaryReplicationDataMode,DefaultTransactionMode).Truncate(Cascade, RestartIdentity)	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,BinaryReplicationDataMode,DefaultTransactionMode).Truncate(None)	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,BinaryReplicationDataMode,DefaultTransactionMode).Truncate(RestartIdentity)	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
+YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,BinaryReplicationDataMode,DefaultTransactionMode).TwoPhase(False)	always	NPG-09: Logical replication features YB does not support (https://github.com/yugabyte/yugabyte-db/issues/19263)		
+YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,BinaryReplicationDataMode,DefaultTransactionMode).TwoPhase(True)	always	NPG-09: Logical replication features YB does not support (https://github.com/yugabyte/yugabyte-db/issues/19263)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,BinaryReplicationDataMode,DefaultTransactionMode).Update_for_default_replica_identity	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,BinaryReplicationDataMode,DefaultTransactionMode).Update_for_full_replica_identity	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,BinaryReplicationDataMode,DefaultTransactionMode).Update_for_index_replica_identity	always	NPG-09: Logical replication features YB does not support (https://github.com/yugabyte/yugabyte-db/issues/19263)		
@@ -160,6 +187,8 @@ YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,DefaultReplicationDataMod
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,DefaultReplicationDataMode,DefaultTransactionMode).Truncate(Cascade, RestartIdentity)	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,DefaultReplicationDataMode,DefaultTransactionMode).Truncate(None)	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,DefaultReplicationDataMode,DefaultTransactionMode).Truncate(RestartIdentity)	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
+YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,DefaultReplicationDataMode,DefaultTransactionMode).TwoPhase(False)	always	NPG-09: Logical replication features YB does not support (https://github.com/yugabyte/yugabyte-db/issues/19263)		
+YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,DefaultReplicationDataMode,DefaultTransactionMode).TwoPhase(True)	always	NPG-09: Logical replication features YB does not support (https://github.com/yugabyte/yugabyte-db/issues/19263)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,DefaultReplicationDataMode,DefaultTransactionMode).Update_for_default_replica_identity	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,DefaultReplicationDataMode,DefaultTransactionMode).Update_for_full_replica_identity	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V1,DefaultReplicationDataMode,DefaultTransactionMode).Update_for_index_replica_identity	always	NPG-09: Logical replication features YB does not support (https://github.com/yugabyte/yugabyte-db/issues/19263)		
@@ -176,6 +205,8 @@ YBNpgsql.Tests.Replication.PgOutputReplicationTests(V2,DefaultReplicationDataMod
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V2,DefaultReplicationDataMode,StreamingTransactionMode).Truncate(Cascade, RestartIdentity)	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V2,DefaultReplicationDataMode,StreamingTransactionMode).Truncate(None)	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V2,DefaultReplicationDataMode,StreamingTransactionMode).Truncate(RestartIdentity)	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
+YBNpgsql.Tests.Replication.PgOutputReplicationTests(V2,DefaultReplicationDataMode,StreamingTransactionMode).TwoPhase(False)	always	NPG-09: Logical replication features YB does not support (https://github.com/yugabyte/yugabyte-db/issues/19263)		
+YBNpgsql.Tests.Replication.PgOutputReplicationTests(V2,DefaultReplicationDataMode,StreamingTransactionMode).TwoPhase(True)	always	NPG-09: Logical replication features YB does not support (https://github.com/yugabyte/yugabyte-db/issues/19263)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V2,DefaultReplicationDataMode,StreamingTransactionMode).Update_for_default_replica_identity	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V2,DefaultReplicationDataMode,StreamingTransactionMode).Update_for_full_replica_identity	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V2,DefaultReplicationDataMode,StreamingTransactionMode).Update_for_index_replica_identity	always	NPG-09: Logical replication features YB does not support (https://github.com/yugabyte/yugabyte-db/issues/19263)		
@@ -219,6 +250,16 @@ YBNpgsql.Tests.Replication.PgOutputReplicationTests(V3,DefaultReplicationDataMod
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V3,DefaultReplicationDataMode,StreamingTransactionMode).Update_for_default_replica_identity	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V3,DefaultReplicationDataMode,StreamingTransactionMode).Update_for_full_replica_identity	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.PgOutputReplicationTests(V3,DefaultReplicationDataMode,StreamingTransactionMode).Update_for_index_replica_identity	always	NPG-09: Logical replication features YB does not support (https://github.com/yugabyte/yugabyte-db/issues/19263)		
+YBNpgsql.Tests.Replication.PhysicalReplicationTests.CreateReplicationSlot(False,False)	always	NPG-08: Physical replication is not supported		
+YBNpgsql.Tests.Replication.PhysicalReplicationTests.CreateReplicationSlot(False,True)	always	NPG-08: Physical replication is not supported		
+YBNpgsql.Tests.Replication.PhysicalReplicationTests.CreateReplicationSlot(True,False)	always	NPG-08: Physical replication is not supported		
+YBNpgsql.Tests.Replication.PhysicalReplicationTests.CreateReplicationSlot(True,True)	always	NPG-08: Physical replication is not supported		
+YBNpgsql.Tests.Replication.PhysicalReplicationTests.ReadReplicationSlot(False,False)	always	NPG-08: Physical replication is not supported		
+YBNpgsql.Tests.Replication.PhysicalReplicationTests.ReadReplicationSlot(True,False)	always	NPG-08: Physical replication is not supported		
+YBNpgsql.Tests.Replication.PhysicalReplicationTests.ReadReplicationSlot(True,True)	always	NPG-08: Physical replication is not supported		
+YBNpgsql.Tests.Replication.PhysicalReplicationTests.Replication_with_slot	always	NPG-08: Physical replication is not supported		
+YBNpgsql.Tests.Replication.PhysicalReplicationTests.Replication_without_slot	always	NPG-08: Physical replication is not supported		
+YBNpgsql.Tests.Replication.ReplicationSlotNameTests<PhysicalReplicationConnection>.Slot_name_starting_with_a_digit	always	NPG-08: Physical replication is not supported		
 YBNpgsql.Tests.Replication.TestDecodingReplicationTests.CreateTestDecodingReplicationSlot	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.TestDecodingReplicationTests.Delete_for_default_replica_identity	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.TestDecodingReplicationTests.Delete_for_full_replica_identity	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
@@ -228,8 +269,6 @@ YBNpgsql.Tests.Replication.TestDecodingReplicationTests.Truncate	always	NPG-10: 
 YBNpgsql.Tests.Replication.TestDecodingReplicationTests.Update_for_default_replica_identity	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.TestDecodingReplicationTests.Update_for_full_replica_identity	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.TestDecodingReplicationTests.Update_for_index_replica_identity	always	NPG-09: Logical replication features YB does not support (https://github.com/yugabyte/yugabyte-db/issues/19263)		
-YBNpgsql.Tests.SchemaTests(Async).DataTypes	always	NPG-01: Fork tests expect upstream's namespaces and default port		
-YBNpgsql.Tests.SchemaTests(Sync).DataTypes	always	NPG-01: Fork tests expect upstream's namespaces and default port		
 YBNpgsql.Tests.SecurityTests.ScramPlus	cm	NPG-15: Connection Manager: no SCRAM-SHA-256-PLUS (channel binding) (https://github.com/yugabyte/yugabyte-db/issues/28108)		
 YBNpgsql.Tests.SecurityTests.ScramPlus_channel_binding(Prefer)	cm	NPG-15: Connection Manager: no SCRAM-SHA-256-PLUS (channel binding) (https://github.com/yugabyte/yugabyte-db/issues/28108)		
 YBNpgsql.Tests.SecurityTests.ScramPlus_channel_binding(Require)	cm	NPG-15: Connection Manager: no SCRAM-SHA-256-PLUS (channel binding) (https://github.com/yugabyte/yugabyte-db/issues/28108)		
