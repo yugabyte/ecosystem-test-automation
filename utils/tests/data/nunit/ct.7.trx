@@ -1,0 +1,48 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="bdcd548a-34b1-415d-afeb-b9ea8153b25a" name="@agent 2026-12-21 09:22:15" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-21T09:22:15.2252683+00:00" queuing="2026-12-21T09:22:15.2252684+00:00" start="2026-12-21T09:21:53.4514641+00:00" finish="2026-12-21T09:22:15.2258345+00:00" />
+  <TestSettings name="default" id="560eab33-182d-4772-ad46-43f4b9e24c0f">
+    <Deployment runDeploymentRoot="_agent_2026-12-21_09_22_15" />
+  </TestSettings>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Failed">
+    <Counters total="0" executed="0" passed="0" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>NUnit Adapter 4.6.0.0: Test execution started
+Running selected tests in /work/crashtest/bin/Release/net8.0/crashtest.dll
+   NUnit3TestExecutor discovered 1 of 1 NUnit test cases using Current Discovery mode, Non-Explicit run
+[createdump] Gathering state for process 3287453 dotnet
+[createdump] Writing full dump to file /tmp/0f6835fd-133e-4919-9a20-f5f4590800df/dotnet_3287453_20261221T092214_hangdump.dmp
+[createdump] Written 325709824 bytes (79519 pages) to core file
+[createdump] Target process is alive
+[createdump] Dump successfully written in 659ms
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="agent" outcome="Error" timestamp="2026-12-21T09:22:15.0067471+00:00">
+        <Text>The active test run was aborted. Reason: Test host process crashed</Text>
+      </RunInfo>
+      <RunInfo computerName="agent" outcome="Warning" timestamp="2026-12-21T09:22:15.0189367+00:00">
+        <Text>Data collector 'Blame' message: The specified inactivity time of 20 seconds has elapsed. Collecting hang dumps from testhost and its child processes.</Text>
+      </RunInfo>
+    </RunInfos>
+    <CollectorDataEntries>
+      <Collector agentName="agent" uri="datacollector://microsoft/TestPlatform/Extensions/Blame/v1" collectorDisplayName="Blame">
+        <UriAttachments>
+          <UriAttachment>
+            <A href="agent/Sequence_094d8fd1451f4cbb8ba2089057852efb.xml"></A>
+          </UriAttachment>
+          <UriAttachment>
+            <A href="agent/dotnet_3287453_20261221T092214_hangdump.dmp"></A>
+          </UriAttachment>
+          <UriAttachment>
+            <A href="agent/dotnet_3287453_20261221T092214_hangdump[1].dmp"></A>
+          </UriAttachment>
+        </UriAttachments>
+      </Collector>
+    </CollectorDataEntries>
+  </ResultSummary>
+</TestRun>
