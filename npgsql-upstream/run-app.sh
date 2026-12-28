@@ -1,4 +1,5 @@
 #!/bin/bash
+rm -f "$WORKSPACE"/artifacts/test_report_*.json  # driver-upgrade-agent
 set -e
 set -o pipefail
 
@@ -78,6 +79,11 @@ fi
 # The driver-upgrade-agent puts its checkout of the commit under test after
 # this line, which must stay the only `git log --oneline -1`.
 git log --oneline -1
+# --- driver-upgrade-agent: test yugabyte/npgsql@efd4683b78fec7d53cfce84175b44e4fffec1529, not the branch.
+git fetch --quiet "https://github.com/yugabyte/npgsql.git" efd4683b78fec7d53cfce84175b44e4fffec1529
+git checkout --quiet --detach efd4683b78fec7d53cfce84175b44e4fffec1529
+git log --oneline -1
+# --- end driver-upgrade-agent
 
 source "$UTILS/dotnet_setup.sh" . > "$OUT/dotnet-setup.log" 2>&1 \
     || setup_failed "dotnet_setup" "$(tail -n 40 "$OUT/dotnet-setup.log")"
