@@ -64,7 +64,7 @@ def test_generate_ruby_reasons(workbook):
     assert "RPG-08, YB issue pending: libpq segfault\t" in text
     # Not DB-side: RULES' own reason.
     assert "\tRPG-05: Spec in ruby-pg 1.5.6 assumes" in text
-    assert "\tRPG-16: Spec needs a second initdb'd server (read-only, or one it stops)" in text
+    assert "\tRPG-16: Spec starts a second server ('stopping') and stops it mid-query" in text
     assert "\tRPG-24: spec/helpers.rb connects as $USER" in text
     assert "\tRPG-15: Jenkins agents resolve localhost to ::1 and 127.0.0.1" in text
     assert "RPG-07: Row order (docs: https://docs.yugabyte.com/sharding)" in text

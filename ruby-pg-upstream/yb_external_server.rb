@@ -2,7 +2,10 @@
 #
 # spec/helpers.rb starts its own PostgreSQL with initdb and pg_ctl; this points
 # the suite at the YugabyteDB server run-app.sh started instead, as the ruby-pg
-# baseline workbook was produced (only the main 'specs' server: RPG-16).
+# baseline workbook was produced. The 'read-only' server of the
+# target_session_attrs specs is a second single-node YugabyteDB this file
+# starts and stops (YbReadOnlyServer); the 'stopping' one is not supported
+# (RPG-16).
 #
 # It also writes each finished example as one JSON line to RSPEC_EXAMPLES_OUT
 # as soon as it finishes, so a run that crashes or is killed still reports
@@ -12,13 +15,19 @@
 # RSPEC_SKIP_IDS names a file of test_ids (`<spec file>::<full description>`,
 # one per line): those examples are excluded. The match is on the whole
 # string, so a description cannot pull in another that contains it.
+require 'fileutils'
 require 'json'
 require 'set'
+require 'tmpdir'
 require File.expand_path('spec/helpers', Dir.pwd)
 
 module YbExternalServer
   def initialize(name, port: 54321, postgresql_conf: '')
-    raise "external server mode supports only the main 'specs' server, not #{name}" unless name == 'specs'
+    if name == 'read-only'
+      extend YbReadOnlyServer
+      return start_read_only(port, postgresql_conf)
+    end
+    raise "external server mode supports only the main 'specs' and 'read-only' servers, not #{name}" unless name == 'specs'
     @name = name
     @port = port
     @test_dir = TEST_DIRECTORY + "tmp_test_#{name}"
@@ -45,6 +54,75 @@ module YbExternalServer
   end
 
   def teardown; end
+end
+
+# A second YugabyteDB cluster (one yb-master, one yb-tserver) whose YSQL
+# listens on 127.0.0.1:<port> with the spec's postgresql_conf
+# (default_transaction_read_only=on) as ysql_pg_conf_csv. Its RPC and web
+# servers bind RO_HOST, so none of its ports collide with the main server's
+# on 127.0.0.1. It runs only between the spec's before(:all) and teardown:
+# "tries to connect to localhost with IPv6 and IPv4" needs nothing on port+1.
+module YbReadOnlyServer
+  RO_HOST = '127.0.0.250'
+
+  def start_read_only(port, postgresql_conf)
+    yb = ENV.fetch('YUGABYTE_HOME_DIRECTORY')
+    @name = 'read-only'
+    @port = port
+    @conninfo = "host=localhost port=#{@port} dbname=postgres"
+    # run-app.sh and tear-down.sh kill whatever is left under RUBY_PG_RO_DIR.
+    @ro_dir = File.join(ENV['RUBY_PG_RO_DIR'] || Dir.mktmpdir('ruby-pg-ro'), "#{port}-#{Process.pid}")
+    FileUtils.rm_rf(@ro_dir)
+    # tmp_dir holds the YSQL socket; over 60 characters YB ignores it.
+    @tmp_dir = Dir.mktmpdir('rpg-ro', '/tmp')
+    @unix_socket = @tmp_dir
+    pg_conf = postgresql_conf.lines.map(&:strip).reject(&:empty?).join(',')
+    common = ["--tmp_dir=#{@tmp_dir}", '--stop_on_parent_termination', "--webserver_interface=#{RO_HOST}"]
+    @pids = []
+    @pids << spawn_logged(File.join(yb, 'bin', 'yb-master'), 'master',
+                          "--rpc_bind_addresses=#{RO_HOST}:7100", "--master_addresses=#{RO_HOST}:7100",
+                          '--replication_factor=1', *common)
+    @pids << spawn_logged(File.join(yb, 'bin', 'yb-tserver'), 'tserver',
+                          "--rpc_bind_addresses=#{RO_HOST}:9100", "--tserver_master_addrs=#{RO_HOST}:7100",
+                          '--start_pgsql_proxy', "--pgsql_proxy_bind_address=127.0.0.1:#{port}",
+                          "--pgsql_proxy_webserver_port=#{13000 + port - 5433}",
+                          "--cql_proxy_bind_address=#{RO_HOST}:9042", '--start_redis_proxy=false',
+                          "--ysql_pg_conf_csv=#{pg_conf}", *common)
+    ysqlsh = File.join(yb, 'bin', 'ysqlsh')
+    deadline = Time.now + 180
+    until system(ysqlsh, '-h', '127.0.0.1', '-p', port.to_s, '-U', 'yugabyte', '-d', 'postgres',
+                 '-c', 'select 1', out: File::NULL, err: File::NULL)
+      if Time.now > deadline
+        logs = %w[master tserver].map { |n| "#{n}:\n" + File.read(File.join(@ro_dir, "#{n}.out")).lines.last(20).join }
+        teardown
+        raise "read-only YugabyteDB on port #{port} did not accept connections in 180s\n#{logs.join("\n")}"
+      end
+      sleep 1
+    end
+  end
+
+  def create_test_db; end
+
+  def teardown
+    (@pids || []).reverse_each do |pid|
+      Process.kill('TERM', pid) rescue nil
+      Process.wait(pid) rescue nil
+    end
+    @pids = []
+    # The tserver's postgres processes, if any outlived it; the next spec
+    # file starts this server on the same port again.
+    system('pkill', '-KILL', '-f', @ro_dir) if @ro_dir
+    FileUtils.rm_rf(@tmp_dir) if @tmp_dir
+  end
+
+  private
+
+  def spawn_logged(bin, name, *flags)
+    dir = File.join(@ro_dir, name)
+    FileUtils.mkdir_p(dir)
+    Process.spawn(bin, "--fs_data_dirs=#{dir}", *flags, out: File.join(@ro_dir, "#{name}.out"),
+                  err: %i[child out])
+  end
 end
 
 YSQL::TestingHelpers::PostgresServer.prepend(YbExternalServer)
