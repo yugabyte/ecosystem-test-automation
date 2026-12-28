@@ -137,6 +137,9 @@ COMMON_FLAGS="ysql_yb_enable_listen_notify=true,tmp_dir=$YB_TMP"
 MASTER_FLAGS="$COMMON_FLAGS,max_replication_slots=500"
 TSERVER_FLAGS="$COMMON_FLAGS,ysql_enable_auth=true,ysql_max_connections=500"
 TSERVER_FLAGS="$TSERVER_FLAGS,ysql_hba_conf_csv={$HBA},ysql_pg_conf_csv={$PG_CONF}"
+# YB calls a slot active for 60 s after its last use, creation included, and
+# refuses to drop it meanwhile (yugabyte-db#36956). The tests drop slots at once.
+TSERVER_FLAGS="$TSERVER_FLAGS,ysql_cdc_active_replication_slot_window_ms=0"
 if [ "$ENABLE_CM" == "true" ]; then
     echo "Starting YugabyteDB with Connection Manager"
     TSERVER_FLAGS="$TSERVER_FLAGS,enable_ysql_conn_mgr=true,allowed_preview_flags_csv=enable_ysql_conn_mgr"
@@ -234,9 +237,12 @@ for s in "${SUITES[@]}"; do
     # NPGSQL_TEST_WHERE narrows a run by hand, e.g. "class =~ /Replication/".
     [ -n "${NPGSQL_TEST_WHERE:-}" ] && base="$base and ($NPGSQL_TEST_WHERE)"
     echo "Running test/$s ($TFM, $WORKERS worker(s))"
+    # Npgsql 11's tests have no time limit of their own (9.0.2's had 30 s), so a
+    # test that never finishes on YB runs until --hang-timeout.
     # NPGSQL_TEST_EACH (a regex) runs the matching tests one per test host, to
     # retry failures alone by hand.
     python3 "$UTILS/dotnet_resume.py" --out "$OUT" --name "$s" --where "$(where "$base")" --workers "$WORKERS" \
+        --hang-timeout "${NPGSQL_TEST_HANG_TIMEOUT:-2m}" --source "test/$s" \
         ${NPGSQL_TEST_EACH:+--each "$NPGSQL_TEST_EACH"} \
         -- dotnet test "${BUILD_ARGS[@]}" --no-build "test/$s"
     SUITE_ARGS+=(--suite "$s" "$OUT" "$s")
@@ -267,6 +273,14 @@ set -e
 # failed run (a crashed backend shows up there, not in the test output).
 grep -q 'outcome="Failed"' "$OUT"/*.trx 2> /dev/null \
     && { cp -r "$BASE/data/yb-data/tserver/logs" "$OUT/postgres-logs" 2> /dev/null || true; }
+# Jenkins does not keep $OUT: show a crashed backend in the console.
+if [ -d "$OUT/postgres-logs" ]; then
+    crashes=$(grep -rhE -A2 'terminated by signal|PANIC:|exited with exit code [2-9]' "$OUT/postgres-logs" --include='postgresql*' | tail -n 60) || true
+    if [ -n "$crashes" ]; then
+        echo "POSTGRES CRASHES ---------------------"
+        echo "$crashes"
+    fi
+fi
 OVERALL_STATUS=0
 python3 "$UTILS/trx_to_json.py" --tool "$TOOL" --skip-list "$STAGE_DIR/skip_list.tsv" \
     --retry-list "$STAGE_DIR/retry_list.tsv" --cm "$ENABLE_CM" "${SUITE_ARGS[@]}" "${RETRIED[@]}" \

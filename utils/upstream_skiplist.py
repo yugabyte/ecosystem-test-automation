@@ -80,8 +80,7 @@ RULES = {
     # fork's 9.0.2.x. NPG-07 (row order) and NPG-18 (timing) are skipped, not
     # retried: they fail alone as often as in the suite.
     "npgsql": {
-        # Test bugs in the fork, fixed on its fix-upstream-test-failures branch;
-        # drop this rule once that merges into 9.0.2.x.
+        # Test bugs in the fork; the fixed ones (yugabyte/npgsql#13) have no group_id.
         "NPG-01": ("always", "group_id", None),
         **{g: ("always", "group_id", None) for g in (
             "NPG-02", "NPG-03", "NPG-04", "NPG-05", "NPG-06", "NPG-07", "NPG-08", "NPG-09", "NPG-10",
@@ -92,6 +91,12 @@ RULES = {
         "NPG-19": ("retry", "group_id", None),
         # Command-timeout cancel acknowledged too late, once on Jenkins; rerun alone.
         "NPG-20": ("retry", "group_id", None),
+        # Upstream's [Explicit] tests, which cannot pass on YB.
+        "J8399-2": ("always", "group_id", None),
+        "J8399-3": ("always", "group_id", None),
+        # CommandTests.Timeout: a 1 s command timeout, also spent loading types
+        # when the connection opens; rerun alone.
+        "J8399-4": ("retry", "group_id", None),
     },
     # npgsql-smart: the npgsql stage (the fork's YB* tests and the C# example).
     # Its other groups (NPG-SNN) are fixed in the stage, the fork or

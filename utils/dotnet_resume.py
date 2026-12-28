@@ -18,6 +18,10 @@ blame sequence file cannot be used to find the test instead: it is not
 written when the test host dies from Environment.FailFast or a native crash.
 With --no-isolate (a retry of one test) an abort is recorded as is.
 
+With --source, tests marked [Explicit] in the C# files under that folder are
+left out of those reruns: NUnit runs an explicit test that is selected by
+name, which the first run (by class) never does.
+
 With --each, every listed test whose full name matches REGEX (and the where
 expression) runs in a test host of its own, for tests that leak process state
 into the next one (static pools and load counters in the fork's YB* tests).
@@ -59,6 +63,46 @@ def runsettings(path, where, workers, display=None):
         f.write("<RunSettings><NUnit><NumberOfTestWorkers>%d</NumberOfTestWorkers><Where>%s</Where>%s"
                 "</NUnit></RunSettings>\n" % (workers, escape(where),
                                               "<DisplayName>%s</DisplayName>" % display if display else ""))
+
+
+EXPLICIT = re.compile(r"\bExplicit\b(?=\s*[(,\]])")
+FIXTURE = re.compile(r"(?:[a-z]+\s+)*class\s+(\w+)")
+METHOD = re.compile(r"\s*(?:public|internal|protected|private)\b[^(=]*?(\w+)\s*(?:<[^<>()]*>)?\s*\(")
+
+
+def explicit_tests(source):
+    """The [Explicit] tests declared under source: (class names, {(class, method)})."""
+    classes, methods = set(), set()
+    for folder, _, files in os.walk(source):
+        for file in files:
+            if not file.endswith(".cs"):
+                continue
+            with open(os.path.join(folder, file), encoding="utf-8-sig", errors="replace") as f:
+                lines = f.read().splitlines()
+            current, pending = None, False
+            for line in lines:
+                if line.lstrip().startswith("//"):
+                    continue
+                if line.lstrip().startswith("[") and EXPLICIT.search(line):
+                    pending = True
+                fixture = FIXTURE.match(line)  # top-level classes only: a nested one holds no tests
+                method = METHOD.match(line)
+                if fixture:
+                    current = fixture.group(1)
+                    if pending:
+                        classes.add(current)
+                elif method and pending:
+                    methods.add((current, method.group(1)))
+                if fixture or method:
+                    pending = False
+    return classes, methods
+
+
+def is_explicit(name, classes, methods):
+    fixture = trx_to_json.fixture_of(name)
+    cls = re.split(r"[(<]", fixture)[0].rsplit(".", 1)[-1]
+    method = re.split(r"[(<]", name[len(fixture) + 1:])[0]
+    return cls in classes or (cls, method) in methods
 
 
 class Runner:
@@ -129,8 +173,11 @@ class Runner:
             return
         print("%s: the run aborted; running the tests without a result one fixture at a time" % self.args.name)
         fixtures = {}
+        explicit = explicit_tests(self.args.source) if self.args.source else (set(), set())
         for t in self.listed():
-            if t not in self.results:
+            if t not in self.results and is_explicit(t, *explicit):
+                print("%s: not rerunning %s, an [Explicit] test" % (self.args.name, t))
+            elif t not in self.results:
                 fixtures.setdefault(trx_to_json.fixture_of(t), []).append(t)
         for fixture, names in sorted(fixtures.items()):
             aborted, text, _ = self.attempt("(%s) and %s" % (base, any_name(names)))
@@ -152,6 +199,7 @@ def main():
     p.add_argument("--workers", type=int, default=1)
     p.add_argument("--hang-timeout", default="10m")
     p.add_argument("--no-isolate", action="store_true", help="record an abort without isolating the test")
+    p.add_argument("--source", help="the tests' source folder, to leave [Explicit] tests out of reruns")
     p.add_argument("--each", help="run each listed test matching this regex alone")
     p.add_argument("cmd", nargs=argparse.REMAINDER)
     args = p.parse_args()

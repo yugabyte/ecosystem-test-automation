@@ -83,8 +83,7 @@ source "$UTILS/dotnet_setup.sh" "$DIR" > "$OUT/dotnet-setup.log" 2>&1 \
 # fixed default breaks the build of the next one.
 TFM="${NPGSQL_TEST_TFM:-$(python3 "$UTILS/dotnet_tfm.py" "$DIR/test/Npgsql.Tests" 2>> "$OUT/dotnet-setup.log")}" \
     || setup_failed "dotnet_tfm" "$(tail -n 40 "$OUT/dotnet-setup.log")"
-# 8.0: the driver-examples app targets net8.0.
-dotnet_setup "$DIR" "${TFM#net}" 8.0 >> "$OUT/dotnet-setup.log" 2>&1 \
+dotnet_setup "$DIR" "${TFM#net}" >> "$OUT/dotnet-setup.log" 2>&1 \
     || setup_failed "dotnet_setup" "$(tail -n 40 "$OUT/dotnet-setup.log")"
 cat "$OUT/dotnet-setup.log"
 
@@ -169,8 +168,13 @@ run_example() {
     sed -i -E "s#<PackageReference Include=\"NpgsqlYugabyteDB\"[^>]*/>#<ProjectReference Include=\"$STAGE_DIR/$DIR/src/Npgsql/Npgsql.csproj\" />#" "$proj"
     grep -q "Npgsql.csproj" "$proj" \
         || { example_failed "$proj no longer references NpgsqlYugabyteDB as this stage expects"; return 1; }
+    # The example targets net8.0; Npgsql 11 supports only net10.0 and up. Build
+    # it for the framework the tests use, which the driver under test supports.
+    sed -i -E "s#<TargetFramework>[^<]*</TargetFramework>#<TargetFramework>$TFM</TargetFramework>#" "$proj"
+    grep -q "<TargetFramework>$TFM</TargetFramework>" "$proj" \
+        || { example_failed "$proj has no TargetFramework to set to $TFM"; return 1; }
     # The example's own global.json asks for SDK 8.0 with latestMinor; build
-    # with the SDK the npgsql checkout needs, which can build net8.0.
+    # with the SDK the npgsql checkout needs.
     rm -f "$app_dir/global.json"
     # The project, not the .sln: the solution does not list the npgsql project, so
     # building it would build npgsql as Debug (Debug.Assert aborts the app).
