@@ -104,8 +104,8 @@ RULES = {
                    " :ipv6 specs; the stage's server listens on 127.0.0.1 only, so ::1 is refused. Not DB-side.",
                    {"expected": "fail (RPG-15)"}),
         "RPG-16": ("always", "group_id",
-                   "RPG-16: Spec needs a second initdb'd server (read-only, or one it stops); the external-server"
-                   " harness provides one. YB behaves like PG for target_session_attrs."),
+                   "RPG-16: Spec starts a second server ('stopping') and stops it mid-query; the stage's"
+                   " yb_external_server.rb provides only the main server and the read-only one. Not DB-side."),
         "RPG-18": ("always", "group_id",
                    "RPG-18: Client-side bug in ruby-pg 1.5.6 class-level escape after set_client_encoding;"
                    " fails on vanilla PG with vanilla libpq; fixed upstream after 1.5.6."),

@@ -35,6 +35,8 @@ TOOL="upstream:ruby-pg"
 YB="$YUGABYTE_HOME_DIRECTORY"
 # Outside $OUT, which is cleared before tear-down.sh can destroy a leftover cluster.
 BASE="$WORKSPACE/ruby-pg-upstream-yb"
+# The target_session_attrs specs' read-only YugabyteDB (yb_external_server.rb).
+export RUBY_PG_RO_DIR="$WORKSPACE/ruby-pg-upstream-ro"
 
 # One FAILED row and exit, so a setup failure is not reported as an empty pass.
 setup_failed() {
@@ -153,6 +155,8 @@ fi
 "$YB/bin/yugabyted" destroy || true
 "$YB/bin/yugabyted" destroy --base_dir "$BASE" || true
 rm -rf "$BASE"
+pkill -KILL -f "$RUBY_PG_RO_DIR/" || true
+rm -rf "$RUBY_PG_RO_DIR"
 # yugabyted can exit 0 when the database failed to start; the ysqlsh wait
 # below is what decides.
 "$YB/bin/yugabyted" start --advertise_address=127.0.0.1 --base_dir "$BASE" --ui=false \
