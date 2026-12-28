@@ -1,4 +1,5 @@
 #!/bin/bash
+rm -f "$WORKSPACE"/artifacts/test_report_*.json  # driver-upgrade-agent
 set -e
 set -o pipefail
 
@@ -75,6 +76,11 @@ fi
 # this `git log --oneline -1`, which must stay the only one, run in $DIR.
 cd "$DIR"
 git log --oneline -1
+# --- driver-upgrade-agent: test yugabyte/npgsql@18a7bf279881847a4c29bd4cd6a4e3505d248da9, not the branch.
+git fetch --quiet "https://github.com/yugabyte/npgsql.git" 18a7bf279881847a4c29bd4cd6a4e3505d248da9
+git checkout --quiet --detach 18a7bf279881847a4c29bd4cd6a4e3505d248da9
+git log --oneline -1
+# --- end driver-upgrade-agent
 cd "$STAGE_DIR"
 
 source "$UTILS/dotnet_setup.sh" "$DIR" > "$OUT/dotnet-setup.log" 2>&1 \
