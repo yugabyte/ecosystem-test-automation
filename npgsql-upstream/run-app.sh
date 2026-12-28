@@ -1,5 +1,6 @@
 #!/bin/bash
 set -e
+set -o pipefail
 
 # Runs the upstream test suites of the Npgsql fork (github.com/yugabyte/npgsql)
 # the way upstream CI (.github/workflows/build.yml) runs them, against a
@@ -97,7 +98,8 @@ for s in "${SUITES[@]}"; do
         || setup_failed "dotnet_build" "$(tail -n 60 "$OUT/build-$s.log")"
 done
 # The tests' root namespace (YBNpgsql in the fork), for the where-expressions.
-NS=$(sed -n 's/^namespace \([A-Za-z_]*\)\.Tests;.*/\1/p' test/Npgsql.Tests/TestUtil.cs | head -n 1)
+# `|| true`: head can SIGPIPE sed; an empty NS is caught below.
+NS=$(sed -n 's/^namespace \([A-Za-z_]*\)\.Tests;.*/\1/p' test/Npgsql.Tests/TestUtil.cs | head -n 1) || true
 [ -n "$NS" ] || setup_failed "namespace" "No namespace found in test/Npgsql.Tests/TestUtil.cs"
 
 # Upstream CI's server: its test certificate, md5 and scram users, SSL-only and
@@ -188,7 +190,8 @@ fi
 SKIPS="$OUT/skips.txt"
 : > "$SKIPS"
 if [ "$RUN_SKIPPED" != "true" ]; then
-    python3 "$UTILS/upstream_skiplist.py" active "$STAGE_DIR/skip_list.tsv" --cm "$ENABLE_CM" | cut -f3 > "$SKIPS"
+    python3 "$UTILS/upstream_skiplist.py" active "$STAGE_DIR/skip_list.tsv" --cm "$ENABLE_CM" | cut -f3 > "$SKIPS" \
+        || setup_failed "skip_list" "utils/upstream_skiplist.py could not read $STAGE_DIR/skip_list.tsv"
     sed 's/^/Skipping /' "$SKIPS"
 else
     echo "Running skip-listed tests too (UPSTREAM_RUN_SKIP_LISTED=true)"

@@ -1,5 +1,6 @@
 #!/bin/bash
 set -e
+set -o pipefail
 
 # Tests the YugabyteDB Npgsql smart driver (github.com/yugabyte/npgsql,
 # NuGet NpgsqlYugabyteDB):
@@ -20,6 +21,8 @@ set -e
 # (default main).
 # NPGSQL_TEST_TFM: the framework to test on (default the lowest one the tests
 # target that the checkout's SDK builds).
+# YSQL_READY_TIMEOUT: seconds to wait for YSQL on the example's cluster after
+# yb-ctl create (default 180).
 #
 # A test whose test host crashes or hangs fails, and the rest run in a new test
 # host (utils/dotnet_resume.py). A failed test on retry_list.tsv is rerun
@@ -89,12 +92,14 @@ cat "$OUT/dotnet-setup.log"
 BUILD_ARGS=(-c Release -f "$TFM" -p:NuGetAudit=false -nodeReuse:false -p:UseSharedCompilation=false)
 (cd "$DIR" && dotnet build "${BUILD_ARGS[@]}" test/Npgsql.Tests) > "$OUT/build.log" 2>&1 \
     || setup_failed "dotnet_build" "$(tail -n 60 "$OUT/build.log")"
-NS=$(sed -n 's/^namespace \([A-Za-z_]*\)\.Tests;.*/\1/p' "$DIR/test/Npgsql.Tests/TestUtil.cs" | head -n 1)
+# `|| true`: head can SIGPIPE sed; an empty NS is caught below.
+NS=$(sed -n 's/^namespace \([A-Za-z_]*\)\.Tests;.*/\1/p' "$DIR/test/Npgsql.Tests/TestUtil.cs" | head -n 1) || true
 [ -n "$NS" ] || setup_failed "namespace" "No namespace found in test/Npgsql.Tests/TestUtil.cs"
 
 WHERE="class =~ /^$NS\\.Tests\\.YB/"
 if [ "${UPSTREAM_RUN_SKIP_LISTED:-false}" != "true" ]; then
-    SKIPS=$(python3 "$UTILS/upstream_skiplist.py" active "$STAGE_DIR/skip_list.tsv" --cm "$ENABLE_CM" | cut -f3)
+    SKIPS=$(python3 "$UTILS/upstream_skiplist.py" active "$STAGE_DIR/skip_list.tsv" --cm "$ENABLE_CM" | cut -f3) \
+        || setup_failed "skip_list" "utils/upstream_skiplist.py could not read $STAGE_DIR/skip_list.tsv"
     if [ -n "$SKIPS" ]; then
         echo "$SKIPS" | sed 's/^/Skipping /'
         WHERE="($WHERE) and $(python3 -c 'import os, sys; sys.path.insert(0, os.environ["UTILS"]); from dotnet_resume import not_names; print(not_names(sys.stdin.read().split("\n")[:-1]))' <<< "$SKIPS")"
@@ -179,12 +184,14 @@ run_example() {
     "$YBDB_PATH/bin/yb-ctl" create --rf 3 "${flags[@]}" > "$OUT/example-cluster.log" 2>&1 \
         || { example_failed "$(tail -n 30 "$OUT/example-cluster.log")"; return 1; }
     # yb-ctl returns before YSQL accepts connections.
-    local up=0
-    for _ in $(seq 1 60); do
+    local ready_timeout="${YSQL_READY_TIMEOUT:-180}" up=0
+    local deadline=$((SECONDS + ready_timeout))
+    while :; do
         "$YB/bin/ysqlsh" -h 127.0.0.1 -c 'select 1' > /dev/null 2>&1 && { up=1; break; }
+        [ "$SECONDS" -lt "$deadline" ] || break
         sleep 2
     done
-    [ "$up" == 1 ] || { example_failed "YSQL on 127.0.0.1 did not come up in 120s"; return 1; }
+    [ "$up" == 1 ] || { example_failed "YSQL on 127.0.0.1 did not come up in ${ready_timeout}s"; return 1; }
     # The example reads ids 1..10 from an employee table it does not create.
     # Right after create, with Connection Manager, the first DDL's backend can be
     # terminated ("terminating connection due to administrator command"), so retry.
