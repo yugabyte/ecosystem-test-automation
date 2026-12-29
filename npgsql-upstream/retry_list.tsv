@@ -5,3 +5,4 @@ YBNpgsql.Tests.CommandTests.Timeout	J8399-4	J8399-4: CommandTests.Timeout: read 
 YBNpgsql.Tests.CopyTests(NonMultiplexing).Prepended_messages	NPG-19	NPG-19: Read restart error on a fresh connection's first statement (once)
 YBNpgsql.Tests.CopyTests.Prepended_messages	NPG-19	NPG-19: Read restart error on a fresh connection's first statement (once)
 YBNpgsql.Tests.SecurityTests.Bug4305_not_Secure(False)	NPG-20	NPG-20: Bug4305_not_Secure: command-timeout cancel not acknowledged in time (once)
+YBNpgsql.Tests.SecurityTests.Bug4305_not_Secure(True)	NPG-20	NPG-20: Bug4305_not_Secure: command-timeout cancel not acknowledged in time (once)
