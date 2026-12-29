@@ -141,6 +141,7 @@ def test_skiplist_nunit(tmp_path):
     assert active == {"YBNpgsql.Tests.LargeObjectTests.Test"}
     # Flaky groups are retried, not skipped.
     assert [(r["test_id"], r["group_id"]) for r in us.load_retry(write(tmp_path, "r.tsv", us.retry_list("npgsql", wb)))] == [
+        ("YBNpgsql.Tests.CommandTests.Timeout", "J8399-4"),
         ("YBNpgsql.Tests.CopyTests(NonMultiplexing).Prepended_messages", "NPG-19"),
         ("YBNpgsql.Tests.SecurityTests.Bug4305_not_Secure(False)", "NPG-20")]
     # The smart-driver stage skips nothing and retries its flaky test.

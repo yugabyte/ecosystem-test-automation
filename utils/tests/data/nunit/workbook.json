@@ -212,7 +212,7 @@
   },
   {
    "group_id": "J8399-2",
-   "title": "",
+   "title": "TimelineHistory is an [Explicit] test",
    "category": "",
    "ghi_link": "",
    "ghi_state": "",
@@ -220,7 +220,7 @@
   },
   {
    "group_id": "J8399-3",
-   "title": "",
+   "title": "Synchronous replication is not supported",
    "category": "",
    "ghi_link": "",
    "ghi_state": "",
@@ -228,7 +228,7 @@
   },
   {
    "group_id": "J8399-4",
-   "title": "",
+   "title": "CommandTests.Timeout: read timeout while loading types on connection open",
    "category": "",
    "ghi_link": "",
    "ghi_state": "",
@@ -291,6 +291,14 @@
    "yb_result": "passed",
    "baseline_cm_off": "passed",
    "baseline_cm_on": "flaky (passed; failed in verification run v1)"
+  },
+  {
+   "test_id": "YBNpgsql.Tests.CommandTests.Timeout",
+   "suite": "Npgsql.Tests",
+   "group_id": "J8399-4",
+   "yb_result": "failed",
+   "baseline_cm_off": "",
+   "baseline_cm_on": ""
   }
  ]
 }
