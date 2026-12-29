@@ -260,6 +260,7 @@ YBNpgsql.Tests.Replication.PhysicalReplicationTests.ReadReplicationSlot(True,Fal
 YBNpgsql.Tests.Replication.PhysicalReplicationTests.ReadReplicationSlot(True,True)	always	NPG-08: Physical replication is not supported		
 YBNpgsql.Tests.Replication.PhysicalReplicationTests.Replication_with_slot	always	NPG-08: Physical replication is not supported		
 YBNpgsql.Tests.Replication.PhysicalReplicationTests.Replication_without_slot	always	NPG-08: Physical replication is not supported		
+YBNpgsql.Tests.Replication.ReplicationSlotNameTests<LogicalReplicationConnection>.Slot_name_starting_with_a_digit	always	NPG-09: Logical replication features YB does not support (https://github.com/yugabyte/yugabyte-db/issues/19263)		
 YBNpgsql.Tests.Replication.ReplicationSlotNameTests<PhysicalReplicationConnection>.Slot_name_starting_with_a_digit	always	NPG-08: Physical replication is not supported		
 YBNpgsql.Tests.Replication.TestDecodingReplicationTests.CreateTestDecodingReplicationSlot	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
 YBNpgsql.Tests.Replication.TestDecodingReplicationTests.Delete_for_default_replica_identity	always	NPG-10: pg_stat_replication fails while a slot exists that never streamed (https://github.com/yugabyte/yugabyte-db/issues/36176)		
