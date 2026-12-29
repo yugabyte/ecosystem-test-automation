@@ -99,6 +99,7 @@ YBNpgsql.Tests.CopyTests(NonMultiplexing).Binary_roundtrip(True)	always	NPG-07: 
 YBNpgsql.Tests.CopyTests(NonMultiplexing).Import_DBNull_then_other_object	always	NPG-07: Rows come back in a different order without ORDER BY		
 YBNpgsql.Tests.CopyTests(NonMultiplexing).Import_numeric	always	NPG-07: Rows come back in a different order without ORDER BY		
 YBNpgsql.Tests.CopyTests(NonMultiplexing).Issue2257	always	NPG-18: Throughput-bound tests exceed NUnit's 30 s timeout on YB		
+YBNpgsql.Tests.CopyTests.Binary_roundtrip(False)	always	NPG-07: Rows come back in a different order without ORDER BY		
 YBNpgsql.Tests.CopyTests.Binary_roundtrip(True)	always	NPG-07: Rows come back in a different order without ORDER BY		
 YBNpgsql.Tests.CopyTests.Import_DBNull_then_other_object	always	NPG-07: Rows come back in a different order without ORDER BY		
 YBNpgsql.Tests.CopyTests.Import_numeric	always	NPG-07: Rows come back in a different order without ORDER BY		
