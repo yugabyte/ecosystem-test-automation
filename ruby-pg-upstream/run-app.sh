@@ -1,4 +1,5 @@
 #!/bin/bash
+rm -f "$WORKSPACE"/artifacts/test_report_*.json  # driver-upgrade-agent
 set -e
 
 # Runs the upstream spec suite of the ruby-pg fork (github.com/yugabyte/ruby-pg)
@@ -68,6 +69,11 @@ else
     cd "$DIR"
 fi
 git log --oneline -1
+# --- driver-upgrade-agent: test yugabyte/ruby-pg@3d944aa282922865309048da734f077a22ca0f1a, not the branch.
+git fetch --quiet "https://github.com/yugabyte/ruby-pg.git" 3d944aa282922865309048da734f077a22ca0f1a
+git checkout --quiet --detach 3d944aa282922865309048da734f077a22ca0f1a
+git log --oneline -1
+# --- end driver-upgrade-agent
 
 export PATH="$PATH:/var/lib/jenkins/bin"
 # On Ruby 3.0 (the Jenkins agents' system Ruby) 43 specs fail on the
