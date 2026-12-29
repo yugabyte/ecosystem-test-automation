@@ -103,6 +103,7 @@ YBNpgsql.Tests.CopyTests.Binary_roundtrip(False)	always	NPG-07: Rows come back i
 YBNpgsql.Tests.CopyTests.Binary_roundtrip(True)	always	NPG-07: Rows come back in a different order without ORDER BY		
 YBNpgsql.Tests.CopyTests.Import_DBNull_then_other_object	always	NPG-07: Rows come back in a different order without ORDER BY		
 YBNpgsql.Tests.CopyTests.Import_numeric	always	NPG-07: Rows come back in a different order without ORDER BY		
+YBNpgsql.Tests.CopyTests.Unexpected_exception_binary_import	cm	NPG-14: Connection Manager: the backend PID the client sees is not the backend's		
 YBNpgsql.Tests.LargeObjectTests.Test	always	NPG-05: Large objects are not supported (https://github.com/yugabyte/yugabyte-db/issues/25318)		
 YBNpgsql.Tests.NotificationTests.Notification	always	NPG-11: Self-notification arrives after the NOTIFY command completes (related: https://github.com/yugabyte/yugabyte-db/issues/31479)		
 YBNpgsql.Tests.NotificationTests.WaitAsync_breaks_connection	cm	NPG-14: Connection Manager: the backend PID the client sees is not the backend's		
