@@ -120,6 +120,8 @@ PG_CONF="$PG_CONF,password_encryption=scram-sha-256,max_prepared_transactions=10
 PG_CONF="$PG_CONF,wal_level=logical,max_wal_senders=50,logical_decoding_work_mem=64kB,wal_sender_timeout=3s"
 PG_CONF="$PG_CONF,synchronous_standby_names='npgsql_test_sync_standby',synchronous_commit=local"
 PG_CONF="$PG_CONF,max_replication_slots=500"
+# For the type-loading report after the tests.
+PG_CONF="$PG_CONF,log_min_duration_statement=500"
 # The cluster's own tmp_dir keeps its sockets and port locks apart from other
 # clusters' on the host. YB ignores a tmp_dir over 60 characters (the socket
 # path limit) and falls back to /tmp, so it is not under $WORKSPACE.
@@ -280,6 +282,13 @@ if [ -d "$OUT/postgres-logs" ]; then
         echo "POSTGRES CRASHES ---------------------"
         echo "$crashes"
     fi
+fi
+# Npgsql loads the database's types when a data source first connects, under the
+# connection string's command timeout: 1 s in CommandTests.Timeout. Show when the
+# server took over 500 ms for that batch, or was still running it at the cancel.
+if [ -d "$OUT/postgres-logs" ]; then
+    echo "SLOW TYPE LOADING -------------------"
+    python3 "$UTILS/npgsql_type_loading.py" "$OUT/postgres-logs" || true
 fi
 OVERALL_STATUS=0
 python3 "$UTILS/trx_to_json.py" --tool "$TOOL" --skip-list "$STAGE_DIR/skip_list.tsv" \

@@ -11,6 +11,16 @@
 dotnet_setup() {
     local repo=$1
     shift
+    # .NET needs libicu for culture data. Its globalization-invariant mode runs
+    # without, but then culture-dependent tests fail as if the driver broke them.
+    # Not `ldconfig -p | grep -q`: under pipefail that fails when grep finds the
+    # library and exits before ldconfig is done writing (build 8403).
+    local libs
+    libs=$(ldconfig -p 2> /dev/null) || true
+    if [[ "$libs" != *libicuuc* ]]; then
+        echo "ERROR: no libicu on this agent ($(hostname)); the .NET tests need it. Install the libicu package on the agent's image, or rerun on another agent."
+        return 1
+    fi
     local dir="${DOTNET_INSTALL_DIR:-$HOME/.dotnet}"
     mkdir -p "$dir" || return 1
     local installer="$dir/dotnet-install.sh"
@@ -44,12 +54,6 @@ dotnet_setup() {
     # "error:03000098:digital envelope routines::invalid digest". This EL9
     # OpenSSL switch re-allows them for this build only.
     export OPENSSL_ENABLE_SHA1_SIGNATURES=1
-    # .NET needs libicu for culture data; without it the runtime refuses to
-    # start. Invariant mode runs, but culture-dependent tests then differ.
-    if ! ldconfig -p 2> /dev/null | grep -q libicuuc; then
-        echo "WARNING: no libicu on this host; running .NET in globalization-invariant mode"
-        export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
-    fi
     dotnet --info | head -n 12
 }
 
