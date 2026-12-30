@@ -156,6 +156,13 @@ fi
 "$YB/bin/yugabyted" destroy --base_dir "$BASE" || true
 rm -rf "$BASE"
 pkill -KILL -f "$RUBY_PG_RO_DIR/" || true
+# Each read-only server's --tmp_dir is under /tmp (YB's 60-character limit);
+# yb_external_server.rb records it in <dir>/tmp_dir.
+for f in "$RUBY_PG_RO_DIR"/*/tmp_dir; do
+    [ -f "$f" ] || continue
+    d="$(cat "$f")"
+    case "$d" in /tmp/rpg-ro*) rm -rf "$d" ;; esac
+done
 rm -rf "$RUBY_PG_RO_DIR"
 # yugabyted can exit 0 when the database failed to start; the ysqlsh wait
 # below is what decides.

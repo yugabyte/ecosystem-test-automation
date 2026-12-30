@@ -74,9 +74,12 @@ module YbReadOnlyServer
     @ro_dir = File.join(ENV['RUBY_PG_RO_DIR'] || Dir.mktmpdir('ruby-pg-ro'), "#{port}-#{Process.pid}")
     FileUtils.rm_rf(@ro_dir)
     # YSQL's socket directory is <tmp_dir>/.yb.<ip>:<port>; a tmp_dir over 60
-    # characters YB ignores.
+    # characters YB ignores, so it is not under RUBY_PG_RO_DIR. Its path is
+    # written there for run-app.sh and tear-down.sh to remove.
     @tmp_dir = Dir.mktmpdir('rpg-ro', '/tmp')
     @unix_socket = File.join(@tmp_dir, ".yb.127.0.0.1:#{port}")
+    FileUtils.mkdir_p(@ro_dir)
+    File.write(File.join(@ro_dir, 'tmp_dir'), @tmp_dir)
     pg_conf = postgresql_conf.lines.map(&:strip).reject(&:empty?).join(',')
     common = ["--tmp_dir=#{@tmp_dir}", '--stop_on_parent_termination', "--webserver_interface=#{RO_HOST}"]
     @pids = []
