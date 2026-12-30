@@ -44,7 +44,7 @@ def test_generate_ruby(workbook, tmp_path):
         C + "connects using URI with UnixSocket host": "cm",
         C + "rejects to send lots of COPY data": "always",
         C + "refreshs DNS address while conn.reset": "always",
-        C + "honors target_session_attrs": "always",
+        C + "can emit messages in PQsend*": "always",
         C + "connect via {} and pg_service file": "always",
         C + "m17n escapes": "always",
         "spec/pg/scheduler_spec.rb::with a Fiber scheduler waits when sending query data": "always",
@@ -74,8 +74,10 @@ def test_generate_ruby_reasons(workbook):
 
 def test_generate_ruby_leaves_out_retry_and_driver_groups(workbook):
     text = us.generate("ruby-pg", workbook)
+    # The target_session_attrs spec left RPG-16 when the stage started its read-only server: its
+    # 1.5.6 id is absent on the tested branch and its renamed row is in no group.
     for name in ("waits for notify", "should be usable with Ractor", "times out after connect_timeout",
-                 "\tworks", "connects using URI with multiple hosts"):
+                 "\tworks", "connects using URI with multiple hosts", "honors target_session_attrs"):
         assert name not in text
 
 
