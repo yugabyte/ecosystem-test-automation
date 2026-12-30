@@ -80,15 +80,21 @@ module YbReadOnlyServer
     pg_conf = postgresql_conf.lines.map(&:strip).reject(&:empty?).join(',')
     common = ["--tmp_dir=#{@tmp_dir}", '--stop_on_parent_termination', "--webserver_interface=#{RO_HOST}"]
     @pids = []
-    @pids << spawn_logged(File.join(yb, 'bin', 'yb-master'), 'master',
-                          "--rpc_bind_addresses=#{RO_HOST}:7100", "--master_addresses=#{RO_HOST}:7100",
-                          '--replication_factor=1', *common)
-    @pids << spawn_logged(File.join(yb, 'bin', 'yb-tserver'), 'tserver',
-                          "--rpc_bind_addresses=#{RO_HOST}:9100", "--tserver_master_addrs=#{RO_HOST}:7100",
-                          '--start_pgsql_proxy', "--pgsql_proxy_bind_address=127.0.0.1:#{port}",
-                          "--pgsql_proxy_webserver_port=#{13000 + port - 5433}",
-                          "--cql_proxy_bind_address=#{RO_HOST}:9042", '--start_redis_proxy=false',
-                          "--ysql_pg_conf_csv=#{pg_conf}", *common)
+    # initialize raising leaves the spec no server to tear down.
+    begin
+      @pids << spawn_logged(File.join(yb, 'bin', 'yb-master'), 'master',
+                            "--rpc_bind_addresses=#{RO_HOST}:7100", "--master_addresses=#{RO_HOST}:7100",
+                            '--replication_factor=1', *common)
+      @pids << spawn_logged(File.join(yb, 'bin', 'yb-tserver'), 'tserver',
+                            "--rpc_bind_addresses=#{RO_HOST}:9100", "--tserver_master_addrs=#{RO_HOST}:7100",
+                            '--start_pgsql_proxy', "--pgsql_proxy_bind_address=127.0.0.1:#{port}",
+                            "--pgsql_proxy_webserver_port=#{13000 + port - 5433}",
+                            "--cql_proxy_bind_address=#{RO_HOST}:9042", '--start_redis_proxy=false',
+                            "--ysql_pg_conf_csv=#{pg_conf}", *common)
+    rescue StandardError
+      teardown
+      raise
+    end
     ysqlsh = File.join(yb, 'bin', 'ysqlsh')
     deadline = Time.now + 180
     until system(ysqlsh, '-h', '127.0.0.1', '-p', port.to_s, '-U', 'yugabyte', '-d', 'postgres',
