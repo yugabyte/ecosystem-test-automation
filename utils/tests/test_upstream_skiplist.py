@@ -44,7 +44,7 @@ def test_generate_ruby(workbook, tmp_path):
         C + "connects using URI with UnixSocket host": "cm",
         C + "rejects to send lots of COPY data": "always",
         C + "refreshs DNS address while conn.reset": "always",
-        C + "honors target_session_attrs": "always",
+        C + "can emit messages in PQsend*": "always",
         C + "connect via {} and pg_service file": "always",
         C + "m17n escapes": "always",
         "spec/pg/scheduler_spec.rb::with a Fiber scheduler waits when sending query data": "always",
@@ -64,7 +64,7 @@ def test_generate_ruby_reasons(workbook):
     assert "RPG-08, YB issue pending: libpq segfault\t" in text
     # Not DB-side: RULES' own reason.
     assert "\tRPG-05: Spec in ruby-pg 1.5.6 assumes" in text
-    assert "\tRPG-16: Spec needs a second initdb'd server (read-only, or one it stops)" in text
+    assert "\tRPG-16: Spec starts a second server ('stopping') and stops it mid-query" in text
     assert "\tRPG-24: spec/helpers.rb connects as $USER" in text
     assert "\tRPG-15: Jenkins agents resolve localhost to ::1 and 127.0.0.1" in text
     assert "RPG-07: Row order (docs: https://docs.yugabyte.com/sharding)" in text
@@ -74,8 +74,10 @@ def test_generate_ruby_reasons(workbook):
 
 def test_generate_ruby_leaves_out_retry_and_driver_groups(workbook):
     text = us.generate("ruby-pg", workbook)
+    # The target_session_attrs spec left RPG-16 when the stage started its read-only server: its
+    # 1.5.6 id is absent on the tested branch and its renamed row is in no group.
     for name in ("waits for notify", "should be usable with Ractor", "times out after connect_timeout",
-                 "\tworks", "connects using URI with multiple hosts"):
+                 "\tworks", "connects using URI with multiple hosts", "honors target_session_attrs"):
         assert name not in text
 
 
